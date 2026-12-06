@@ -1,0 +1,54 @@
+import Domain
+import Foundation
+#if os(iOS)
+import BackgroundTasks
+
+/// `BGAppRefreshTask` runs a wake pass; `BGProcessingTask` (on power) runs a processing pass.
+/// Both are rescheduled at the end of each run.
+public final class BackgroundTasks: Sendable {
+    let prefix: String
+    let runner: PipelineRunner
+
+    public init(prefix: String, runner: PipelineRunner) {
+        self.prefix = prefix
+        self.runner = runner
+    }
+
+    var refreshID: String { "\(prefix).refresh" }
+    var processingID: String { "\(prefix).processing" }
+
+    /// Call before the app finishes launching.
+    public func register() {
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: refreshID, using: nil) { [self] task in
+            handle(task, reason: .backgroundRefresh)
+        }
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: processingID, using: nil) { [self] task in
+            handle(task, reason: .processing)
+        }
+    }
+
+    public func schedule() {
+        let refresh = BGAppRefreshTaskRequest(identifier: refreshID)
+        refresh.earliestBeginDate = Date(timeIntervalSinceNow: 3600)
+        try? BGTaskScheduler.shared.submit(refresh)
+        let processing = BGProcessingTaskRequest(identifier: processingID)
+        processing.requiresExternalPower = true
+        processing.requiresNetworkConnectivity = false
+        processing.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60)
+        try? BGTaskScheduler.shared.submit(processing)
+    }
+
+    private func handle(_ task: BGTask, reason: RunReason) {
+        nonisolated(unsafe) let task = task
+        let work = Task { [runner] in
+            await runner.runAndWait(reason: reason)
+        }
+        task.expirationHandler = { work.cancel() }
+        Task { [self] in
+            await work.value
+            schedule()
+            task.setTaskCompleted(success: !work.isCancelled)
+        }
+    }
+}
+#endif
