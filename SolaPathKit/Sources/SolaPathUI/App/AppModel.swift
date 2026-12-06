@@ -58,7 +58,7 @@ public final class AppModel {
     @ObservationIgnored public let capture: CaptureControls
     @ObservationIgnored public let settings: AppSettings
     /// Debug and TestFlight builds show Diagnostics.
-    public let isTestBuild: Bool
+    public var isTestBuild: Bool
 
     /// Increments on every store change; screens re-query when it changes.
     public private(set) var changeTick = 0

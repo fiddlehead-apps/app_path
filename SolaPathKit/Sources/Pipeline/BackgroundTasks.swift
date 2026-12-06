@@ -31,12 +31,14 @@ public final class BackgroundTasks: Sendable {
     public func schedule() {
         let refresh = BGAppRefreshTaskRequest(identifier: refreshID)
         refresh.earliestBeginDate = Date(timeIntervalSinceNow: 3600)
-        try? BGTaskScheduler.shared.submit(refresh)
         let processing = BGProcessingTaskRequest(identifier: processingID)
         processing.requiresExternalPower = true
         processing.requiresNetworkConnectivity = false
         processing.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60)
-        try? BGTaskScheduler.shared.submit(processing)
+        nonisolated(unsafe) let requests: [BGTaskRequest] = [refresh, processing]
+        Task {
+            for request in requests { try? await BGTaskScheduler.shared.submitTaskRequest(request) }
+        }
     }
 
     private func handle(_ task: BGTask, reason: RunReason) {

@@ -6,6 +6,7 @@ import Import
 import Notifications
 import Pipeline
 import SolaPathUI
+import StoreKit
 import Store
 import SwiftData
 import UIKit
@@ -123,7 +124,15 @@ final class AppEnvironment {
             capture: CaptureControls(
                 config: { CaptureConfig.load(from: UnprotectedFiles.directory()) },
                 setPaused: { capture.setPaused($0) }, setPolicy: { capture.setSamplingPolicy($0) }),
-            settings: settings, isTestBuild: Self.isTestBuild)
+            settings: settings, isTestBuild: Self.isDebug)
+        #if !DEBUG
+        // TestFlight builds show Diagnostics too; AppTransaction knows the environment.
+        Task { [weak model] in
+            if case .verified(let t) = try? await AppTransaction.shared, t.environment == .sandbox {
+                model?.isTestBuild = true
+            }
+        }
+        #endif
         #if DEBUG
         // Screenshots: `-tab places|stats|settings` opens that tab.
         let args = ProcessInfo.processInfo.arguments
@@ -158,12 +167,11 @@ final class AppEnvironment {
         Task { await runner?.requestRun(reason: .appOpened) }
     }
 
-    /// Debug and TestFlight builds show Diagnostics.
-    static var isTestBuild: Bool {
+    static var isDebug: Bool {
         #if DEBUG
         return true
         #else
-        return Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+        return false
         #endif
     }
 }

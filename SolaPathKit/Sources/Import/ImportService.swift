@@ -76,7 +76,7 @@ public final class ImportService: ImportControlling, Sendable {
         }
 
         // Only history before this phone started recording (fix for B1). Before any recording: now.
-        let cutoff = try await writer.date(.rawCoverageStart) ?? clock.now
+        let cutoff = await writer.date(.rawCoverageStart) ?? clock.now
         var visits: [ImportedVisit] = []
         var legs: [ImportedLeg] = []
         var sawSegment = false

@@ -25,7 +25,7 @@ public struct TimelineStage: PipelineStage {
     /// Diagnostics range rebuild: the same builder over older windows, 48 hours at a time, never before
     /// this phone's first raw event (decision A3).
     public func rebuild(range: TimeRange, now: Date) async throws {
-        guard let coverage = try await writer.date(.rawCoverageStart) else { return }
+        guard let coverage = await writer.date(.rawCoverageStart) else { return }
         var start = max(range.start, coverage)
         while start < range.end {
             let end = min(range.end, start.addingTimeInterval(StoreWriter.liveWindow), now)

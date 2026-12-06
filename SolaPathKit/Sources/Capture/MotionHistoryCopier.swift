@@ -31,7 +31,7 @@ public struct MotionCopyStage: PipelineStage {
     public func run(_ context: StageContext) async throws {
         guard CMMotionActivityManager.isActivityAvailable(), Self.isAuthorized else { return }
         let now = context.now
-        let from = max(try await writer.date(.motionCopiedUntil) ?? .distantPast, now.addingTimeInterval(-7 * 86400))
+        let from = max(await writer.date(.motionCopiedUntil) ?? .distantPast, now.addingTimeInterval(-7 * 86400))
         let activities = await Self.activities(from: from, to: now)
         guard !activities.isEmpty else { return }
         var trace = RawTrace(motion: activities)
