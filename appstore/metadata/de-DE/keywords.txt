@@ -1,0 +1,1 @@
+Zeitachse,Standortverlauf,Tagebuch,Reisen,Orte,Städte,Länder,Besuche,Wege,Karte,GPX,Google

@@ -1,0 +1,9 @@
+Keine Anmeldung nötig. Sola Path ist ein Ortstagebuch: Es zeichnet auf, an welchen Orten man sich aufhält und wie man dazwischen unterwegs ist, und zeigt das als Zeitachse, Orte und Statistik.
+
+Warum „Immer“ für den Standort: Die Kernfunktion ist das automatische Tagebuch. Die App nutzt dafür die stromsparende Besuchserkennung (CLVisit) und wesentliche Standortänderungen, kein dauerndes GPS. Vor der Abfrage erklärt ein eigener Bildschirm den Zweck. Ohne „Immer“ funktioniert die App weiter, die Zeitachse hat dann Lücken.
+
+Alle Daten bleiben auf dem Gerät; es gibt keinen Server und kein Konto. Koordinaten gehen nur an Apple Karten (Ortsnamen, Entfernungen). Health wird nur gelesen (Geh-, Lauf- und Raddistanz). Personen werden über die Kontaktauswahl gewählt, ohne Kontaktberechtigung; gespeichert wird nur der Name.
+
+Zum Ausprobieren ohne Aufzeichnung: Einstellungen → Google-Zeitachse importieren akzeptiert den Zeitachsen-Export von Google Maps.
+
+English: No sign-in needed. Sola Path is a location diary: it records the places you stay and how you travel between them and shows them as a timeline, places and statistics. "Always" location is needed for the core feature, the automatic diary; the app uses the power-saving visit detection (CLVisit) and significant location changes, not continuous GPS, and explains this on its own screen before the system prompt. Without "Always" the app still works, with gaps in the timeline. All data stays on the device; there is no server and no account. Coordinates go only to Apple Maps (place names, distances). Health is read-only (walking, running and cycling distance). People are chosen with the contact picker, without Contacts permission; only the name is stored.

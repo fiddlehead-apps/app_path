@@ -12,7 +12,7 @@ struct DayMapView: View {
             ForEach(items) { item in
                 switch item {
                 case .visit(let v):
-                    Marker(v.place?.name ?? "", systemImage: Sola.symbol(for: v.place?.kind ?? .other),
+                    Marker(v.place?.displayName ?? "", systemImage: Sola.symbol(for: v.place?.kind ?? .other),
                            coordinate: v.centre.cl)
                         .tint(Sola.brand)
                 case .leg(let l) where l.path.count >= 2:

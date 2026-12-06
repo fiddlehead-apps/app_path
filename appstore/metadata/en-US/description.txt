@@ -1,0 +1,27 @@
+Sola Path keeps a diary of where you've been – places, cities, countries, trips and the people you met – and keeps it on your iPhone.
+
+RECORDS ITSELF
+• Uses the iPhone's power-saving visit detection, not continuous GPS.
+• Detects walking, running, cycling, driving and likely flights. Change any trip to train, bus, tram, subway or ferry in two taps.
+• Distances from Health for walks and rides, from the recorded route for everything else.
+
+YOUR TIMELINE
+• Each day as a list and a map: where you stayed, how you got from place to place.
+• Places and cities are named with Apple Maps.
+• Correct anything: rename places, change times, merge visits, set Home and Work. Your corrections are never overwritten.
+
+PEOPLE
+• Tag the people you met, picked from Contacts. Sola Path keeps only their names.
+• Mark a place as a friend's place, and get a note with your last visit when you're there again.
+
+STATISTICS AND RECAP
+• Places, cities, countries and distance by mode for a week, a month, a year or all time.
+• A recap of your week every Sunday evening, and a note when you arrive in a city you've been to before.
+
+BRING YOUR GOOGLE TIMELINE
+• Import the Timeline export from Google Maps, with step-by-step instructions in the app.
+
+PRIVATE BY DESIGN
+• No account, no server, no analytics. Your history is stored on your iPhone and included in its backup.
+• Only Apple Maps is asked, to name places and measure trips.
+• Export everything as JSON and GPX whenever you like.

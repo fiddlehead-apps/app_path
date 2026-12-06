@@ -1,0 +1,27 @@
+Sola Path führt ein Tagebuch darüber, wo du warst – Orte, Städte, Länder, Wege und die Menschen, die du getroffen hast – und behält es auf deinem iPhone.
+
+ZEICHNET VON SELBST AUF
+• Nutzt die stromsparende Besuchserkennung des iPhone, kein dauerndes GPS.
+• Erkennt Gehen, Laufen, Radfahren, Fahren und wahrscheinliche Flüge. Ändere jeden Weg in zwei Schritten auf Zug, Bus, Tram, U-Bahn oder Fähre.
+• Strecken aus Health für Spaziergänge und Radtouren, aus dem aufgezeichneten Weg für alles andere.
+
+DEINE ZEITACHSE
+• Jeder Tag als Liste und Karte: wo du warst und wie du von Ort zu Ort gekommen bist.
+• Orte und Städte werden mit Apple Karten benannt.
+• Korrigiere alles: Orte umbenennen, Zeiten ändern, Besuche zusammenführen, Zuhause und Arbeit festlegen. Deine Korrekturen werden nie überschrieben.
+
+MENSCHEN
+• Markiere, wen du getroffen hast – ausgewählt aus deinen Kontakten. Sola Path speichert nur die Namen.
+• Markiere einen Ort als Zuhause von Freunden und erhalte einen Hinweis mit deinem letzten Besuch, wenn du wieder dort bist.
+
+STATISTIK UND RÜCKBLICK
+• Orte, Städte, Länder und Strecke nach Fortbewegung für eine Woche, einen Monat, ein Jahr oder insgesamt.
+• Jeden Sonntagabend ein Rückblick auf deine Woche und ein Hinweis, wenn du in einer Stadt ankommst, in der du schon warst.
+
+DEINE GOOGLE-ZEITACHSE MITNEHMEN
+• Importiere den Zeitachsen-Export aus Google Maps, mit Schritt-für-Schritt-Anleitung in der App.
+
+PRIVAT VON GRUND AUF
+• Kein Konto, kein Server, keine Analyse. Dein Verlauf liegt auf deinem iPhone und ist in dessen Backup enthalten.
+• Nur Apple Karten wird gefragt, um Orte zu benennen und Wege zu messen.
+• Exportiere jederzeit alles als JSON und GPX.
