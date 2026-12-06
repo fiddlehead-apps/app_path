@@ -3,3 +3,4 @@
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "Sola Path zeichnet im Hintergrund auf, wo du dich aufhältst und wie du unterwegs bist, und führt so dein Ortstagebuch. Dein Verlauf bleibt auf deinem iPhone.";
 "NSMotionUsageDescription" = "Sola Path unterscheidet mit Bewegungsdaten, ob du zu Fuß, mit dem Rad oder im Fahrzeug unterwegs warst.";
 "NSHealthShareUsageDescription" = "Sola Path liest Geh-, Lauf- und Raddistanzen aus Health, um zu messen, wie weit du zu Fuß oder mit dem Rad unterwegs warst.";
+"NSHealthUpdateUsageDescription" = "Sola Path liest nur Strecken aus Health. Es schreibt nie Daten in Health.";
