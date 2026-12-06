@@ -16,7 +16,7 @@ What was verified:
 
 ## Needs the author
 
-1. **Create the app in App Store Connect** (the API can't: "The resource 'apps' does not allow 'CREATE'"). Apps → + → New App → iOS, name "Sola Path", primary language German, bundle ID `eu.fiddlehead.sola.path` (already registered), SKU `eu.fiddlehead.sola.path`. Then run `fastlane beta notes:"Erster Test: Aufzeichnung, Zeitachse, Import"` (uploads to internal TestFlight).
+1. ~~Create the app in App Store Connect~~ Done. Build 1.0 (1) uploaded with `fastlane beta` on 2026-12-06 and distributed to internal testers. The first upload needed `NSHealthUpdateUsageDescription`, which App Store Connect requires for the HealthKit entitlement even for read-only use.
 2. **Review and push the website**: `~/git/fiddlehead.eu` has one local commit with `/sola-path/`, `/support/` and `/privacy/` pages and the icon. Not pushed.
 3. **Phase 0 recorder test** on your iPhone (`docs/Spikes.md`, `docs/DeviceTests.md`): 7 days with sampling policy `none`, 7 with `driving` (Diagnostics → Trip sampling policy), visit diary, about 30 ground-truth trips. Export raw traces from Diagnostics into `Fixtures/Private/` for `path-replay`.
 4. **Phase 1**: run Diagnostics → Geocoder probe after a few days; export your Google Timeline once and check which structure it is (`docs/GoogleExportFormats.md`).
