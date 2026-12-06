@@ -130,6 +130,10 @@ case "$MODE" in
     step "Module boundaries" "$OUT/$APP_KEY-boundaries.log" \
       swift build --package-path SolaPathKit --explicit-target-dependency-import-check error
     step "Package tests" "$OUT/$APP_KEY-tests.log" swift test --package-path SolaPathKit
+    # The boundary check above runs on macOS and skips #if os(iOS) code; this compiles that code too.
+    step "Package for iOS" "$OUT/$APP_KEY-pkg-ios.log" \
+      bash -c "cd SolaPathKit && xcodebuild -scheme SolaPathKit -destination 'generic/platform=iOS Simulator' \
+        -derivedDataPath '$OUT/$APP_KEY-pkg-ios' CODE_SIGNING_ALLOWED=NO build"
     step "Replay fixtures" "$OUT/$APP_KEY-replay.log" \
       swift run --package-path SolaPathKit path-replay --all Fixtures/Replay
     step "German strings complete" "$OUT/$APP_KEY-strings.log" python3 scripts/check-strings.py

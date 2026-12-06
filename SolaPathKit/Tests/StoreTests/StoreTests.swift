@@ -187,4 +187,14 @@ func draftVisit(_ s: Double, _ e: Double?, _ c: Coordinate = homeC, id: UUID = U
         let day4 = try await r.items(in: TimeRange(start: h(24 * 3), end: h(24 * 4)))
         #expect(day4.map(\.id) == [hotel.id])
     }
+
+    @Test func retentionMovesTheBuildFloor() async throws {
+        let (w, _) = try makeStore(now: h(24 * 400))
+        try await w.append(RawTrace(points: [RawPoint(time: h(1), coordinate: homeC, accuracy: 10, source: .gps,
+                                                      timeZoneID: "UTC")]))
+        #expect(try await w.buildFloor() == h(1))
+        try await w.runRetention(now: h(24 * 400))
+        // A rebuild may never reach the period whose raw data is gone, or it would delete that history.
+        #expect(try await w.buildFloor() == h(24 * 35))
+    }
 }

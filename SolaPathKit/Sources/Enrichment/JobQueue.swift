@@ -46,13 +46,13 @@ public struct JobQueue: Sendable {
     @discardableResult
     public func runGeocodes(_ context: StageContext) async throws -> Int {
         var done = 0
-        while context.hasTime(clock) {
+        while context.hasTime(clock, reserve: StageContext.jobReserve) {
             // Offline: pause the whole queue; nothing is counted as an attempt (fix for B3).
             guard network.isOnline else { break }
             let jobs = try await writer.dueGeocodeJobs(now: clock.now, limit: 10)
             if jobs.isEmpty { break }
             for job in jobs {
-                guard context.hasTime(clock), network.isOnline else { return done }
+                guard context.hasTime(clock, reserve: StageContext.jobReserve), network.isOnline else { return done }
                 if try await geocode(job) { done += 1 } else { return done }
             }
         }
@@ -118,11 +118,11 @@ public struct JobQueue: Sendable {
     public func runDistances(_ context: StageContext) async throws -> Int {
         var done = 0
         let health = healthAvailable()
-        while context.hasTime(clock) {
+        while context.hasTime(clock, reserve: StageContext.jobReserve) {
             let tasks = try await writer.dueDistanceJobs(now: clock.now, limit: 20, healthAvailable: health)
             if tasks.isEmpty { break }
             for task in tasks {
-                guard context.hasTime(clock) else { return done }
+                guard context.hasTime(clock, reserve: StageContext.jobReserve) else { return done }
                 let steps = task.mode.isOnFoot ? try await writer.steps(overlapping: task.range) : []
                 if let (meters, method) = await distances.distance(for: task, steps: steps) {
                     try await writer.setDistance(legID: task.legID, meters: meters, method: method)

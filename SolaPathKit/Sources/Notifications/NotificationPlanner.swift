@@ -80,8 +80,9 @@ public struct NotificationPlanner: Sendable {
         }
     }
 
+    /// City and the stay's first visit: stable when a visit is retimed (round 3, M13).
     static func cityKey(_ stay: CityStayCounter.Stay) -> String {
-        "city|\(stay.cityID.uuidString)|\(Int(stay.start.timeIntervalSince1970))"
+        "city|\(stay.cityID.uuidString)|\(stay.visitIDs.first?.uuidString ?? "")"
     }
 
     /// Native visits that have lasted at least 10 minutes by now and are ongoing or ended less than

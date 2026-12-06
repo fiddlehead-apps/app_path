@@ -4,7 +4,7 @@
 DerivedData/
 xcuserdata/
 *.xcuserstate
-Fixtures/Private/
+**/Fixtures/Private/
 fastlane/report.xml
 fastlane/README.md
 *.ipa

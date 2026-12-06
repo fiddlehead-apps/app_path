@@ -116,7 +116,7 @@ public actor StoreWriter: ModelActor {
     /// never before `rawCoverageStart`, extended back to the start of a visit crossing its start.
     /// `nil` before this phone has recorded anything.
     public func timelineWindow(now: Date) throws -> TimeRange? {
-        guard let coverage = date(.rawCoverageStart), coverage < now else { return nil }
+        guard let coverage = buildFloor(), coverage < now else { return nil }
         var start = now.addingTimeInterval(-Self.liveWindow)
         if let pending = date(.pendingRawStart) { start = min(start, pending) }
         start = max(start, coverage)
@@ -127,6 +127,13 @@ public actor StoreWriter: ModelActor {
             .filter { ($0.endUTC ?? .distantFuture) > s }
         if let earliest = crossing.map(\.startUTC).min(), earliest >= coverage { start = earliest }
         return TimeRange(start: start, end: now)
+    }
+
+    /// The earliest time the builder may touch: this phone's first raw event, or the retention cutoff
+    /// once older raw data was deleted.
+    public func buildFloor() -> Date? {
+        guard let coverage = date(.rawCoverageStart) else { return nil }
+        return max(coverage, date(.rawRetainedFrom) ?? coverage)
     }
 
     /// Raw data and existing rows for the builder.

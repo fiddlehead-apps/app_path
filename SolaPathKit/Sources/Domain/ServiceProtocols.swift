@@ -31,10 +31,13 @@ public struct StageContext: Sendable {
 
     public var isProcessing: Bool { reason.isProcessing }
 
-    public func hasTime(_ clock: any TimeSource = SystemTime()) -> Bool {
+    public func hasTime(_ clock: any TimeSource = SystemTime(), reserve: TimeInterval = 0) -> Bool {
         guard let deadline else { return !Task.isCancelled }
-        return clock.now < deadline && !Task.isCancelled
+        return clock.now.addingTimeInterval(reserve) < deadline && !Task.isCancelled
     }
+
+    /// Job queues start no new job with less than this left, so later stages (notifications) still run.
+    public static let jobReserve: TimeInterval = 2
 }
 
 public protocol PipelineStage: Sendable {

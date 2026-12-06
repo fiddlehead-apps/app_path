@@ -6,6 +6,7 @@ import SwiftData
 
 public struct VisitNeedingPlace: Sendable, Hashable {
     public var id: UUID
+    public var start: Date
     public var centre: Coordinate
     public var source: DataSource
     public var googlePlaceID: String?
@@ -87,7 +88,8 @@ extension StoreWriter {
         let merged = Set(try context.fetch(FetchDescriptor<VisitEdit>(
             predicate: #Predicate { ids.contains($0.id) && $0.mergedIntoVisitID != nil })).map(\.id))
         return visits.filter { !merged.contains($0.id) }.map {
-            VisitNeedingPlace(id: $0.id, centre: $0.centre, source: $0.source, googlePlaceID: $0.googlePlaceID)
+            VisitNeedingPlace(id: $0.id, start: $0.startUTC, centre: $0.centre, source: $0.source,
+                              googlePlaceID: $0.googlePlaceID)
         }
     }
 
@@ -111,11 +113,12 @@ extension StoreWriter {
     }
 
     /// Creates a place with a geocode job. Native places are named before imported ones.
-    public func createPlace(centre: Coordinate, radius: Double, googlePlaceID: String?, source: DataSource) throws
-        -> UUID {
+    public func createPlace(centre: Coordinate, radius: Double, googlePlaceID: String?, source: DataSource,
+                            visitTime: Date? = nil) throws -> UUID {
         let place = Place(centre: centre, radiusMeters: radius, googlePlaceID: googlePlaceID, modifiedAt: clock.now)
         context.insert(place)
-        context.insert(GeocodeJob(placeID: place.id, priority: source == .native ? 0 : 1, createdAt: clock.now))
+        context.insert(GeocodeJob(placeID: place.id, priority: source == .native ? 0 : 1, createdAt: clock.now,
+                                  sortTime: visitTime ?? clock.now))
         return place.id
     }
 
@@ -128,7 +131,8 @@ extension StoreWriter {
         let pending = JobState.pending.rawValue
         var d = FetchDescriptor<GeocodeJob>(
             predicate: #Predicate { $0.stateRaw == pending && $0.nextAttemptAt <= now },
-            sortBy: [SortDescriptor(\.priority), SortDescriptor(\.createdAt, order: .reverse)])
+            sortBy: [SortDescriptor(\.priority), SortDescriptor(\.sortTime, order: .reverse),
+                     SortDescriptor(\.createdAt, order: .reverse)])
         d.fetchLimit = limit
         return try context.fetch(d).compactMap { job in
             guard let p = try place(job.placeID) else {

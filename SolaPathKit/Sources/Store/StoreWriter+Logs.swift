@@ -114,6 +114,7 @@ extension StoreWriter {
         try context.delete(model: RawStatusEvent.self, where: #Predicate { $0.time < rawCutoff })
         try context.delete(model: WakeLog.self, where: #Predicate { $0.time < logCutoff })
         stateRow(.lastRetentionRun, create: true)?.dateValue = now
+        stateRow(.rawRetainedFrom, create: true)?.dateValue = rawCutoff
         try save([.raw])
     }
 

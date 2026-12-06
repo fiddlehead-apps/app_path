@@ -36,7 +36,8 @@ public struct PlaceMatcher: Sendable {
                 continue
             }
             let id = try await writer.createPlace(centre: visit.centre, radius: radius,
-                                                  googlePlaceID: visit.googlePlaceID, source: visit.source)
+                                                  googlePlaceID: visit.googlePlaceID, source: visit.source,
+                                                  visitTime: visit.start)
             places.append(PlaceCandidate(id: id, centre: visit.centre, radius: radius,
                                          googlePlaceID: visit.googlePlaceID, mergedInto: nil))
             if let g = visit.googlePlaceID { byGoogleID[g] = id }

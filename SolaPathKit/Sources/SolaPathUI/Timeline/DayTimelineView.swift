@@ -123,6 +123,7 @@ struct LegRow: View {
                     .foregroundStyle(.white).frame(width: 28, height: 28)
                     .background(Sola.color(for: leg.mode), in: Circle())
             }
+            .buttonStyle(.borderless)  // keeps the tap on the menu, not the row's navigation link
             .accessibilityLabel(L("Change mode, now %@", leg.mode.title))
             NavigationLink {
                 LegDetailView(model: model, legID: leg.id)

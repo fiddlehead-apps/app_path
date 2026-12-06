@@ -405,11 +405,14 @@ public enum SolaPathMigrationPlan: SchemaMigrationPlan {
     public var nextAttemptAt: Date
     public var stateRaw: String
     public var lastError: String?
+    /// The start of the visit that created the place: places are named newest history first.
+    public var sortTime: Date?
 
-    public init(placeID: UUID, priority: Int, createdAt: Date) {
+    public init(placeID: UUID, priority: Int, createdAt: Date, sortTime: Date? = nil) {
         self.id = UUID()
         self.placeID = placeID
         self.priority = priority
+        self.sortTime = sortTime
         self.createdAt = createdAt
         self.attempts = 0
         self.nextAttemptAt = createdAt
@@ -525,5 +528,7 @@ public enum StateKey: String, Sendable {
     case pendingRawStart
     case lastTimelinePass
     case lastRetentionRun
+    /// Raw data before this was deleted by retention; no window starts earlier (round 3, M4).
+    case rawRetainedFrom
     case lastWake
 }

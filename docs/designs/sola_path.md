@@ -243,7 +243,7 @@ Decided in revision 3: the bundle ID is `eu.fiddlehead.sola.path`, from the suit
 *   **Then**:
     *   All visits, legs, places, people, tags, edits and raw data are there.
     *   iOS may ask for location permission again. The Status screen says so if recording isn't active **(verify on device)**.
-    *   The timeline builder doesn't touch anything before the new phone's first raw event, so restored history isn't rebuilt or deleted.
+    *   The backup restores `rawCoverageStart` with the store, so the builder keeps working on the restored raw data exactly as on the old phone, and never reaches before it.
 
 ### CUJ 9: Export
 

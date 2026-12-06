@@ -96,4 +96,12 @@ private func input(_ visits: [VisitItem], now: Double, sent: Set<String> = [], h
         #expect(de.welcomeBack("Porto", times: 1) == "Willkommen zurück in Porto. Du warst schon einmal hier.")
         #expect(de.welcomeBack("Porto", times: 3) == "Willkommen zurück in Porto. Du warst schon 3-mal hier.")
     }
+
+    @Test func cityKeyIsStableWhenTheVisitIsRetimed() {
+        let p = place(porto)
+        var v = visit(10, nil, p)
+        let first = planner.plan(input([v], now: 11)).send.first?.key
+        v.start = h(9.5)
+        #expect(planner.plan(input([v], now: 11)).send.first?.key == first)
+    }
 }
