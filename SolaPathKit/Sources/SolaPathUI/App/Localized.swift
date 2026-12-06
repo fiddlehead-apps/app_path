@@ -88,7 +88,13 @@ extension DistanceMethod {
 }
 
 extension PlaceInfo {
-    var displayName: String { name ?? (isAwaitingName ? L("Naming…") : L("Unnamed place")) }
+    /// Home and Work show as such unless the user named them (a nearby business name would be wrong there).
+    var displayName: String {
+        if let userName { return userName }
+        if kind == .home { return L("Home") }
+        if kind == .work { return L("Work") }
+        return name ?? (isAwaitingName ? L("Naming…") : L("Unnamed place"))
+    }
     var subtitle: String? {
         [city?.displayName, countryCode.flatMap { Locale.current.localizedString(forRegionCode: $0) }]
             .compactMap { $0 }.removingDuplicates().joined(separator: ", ").nilIfEmpty

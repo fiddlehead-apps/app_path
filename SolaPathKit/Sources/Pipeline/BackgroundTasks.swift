@@ -7,9 +7,10 @@ import BackgroundTasks
 /// Both are rescheduled at the end of each run.
 public final class BackgroundTasks: Sendable {
     let prefix: String
-    let runner: PipelineRunner
+    /// Looked up when a task runs: the store (and so the runner) may open only after the first unlock.
+    let runner: @Sendable () async -> PipelineRunner?
 
-    public init(prefix: String, runner: PipelineRunner) {
+    public init(prefix: String, runner: @escaping @Sendable () async -> PipelineRunner?) {
         self.prefix = prefix
         self.runner = runner
     }
@@ -41,7 +42,7 @@ public final class BackgroundTasks: Sendable {
     private func handle(_ task: BGTask, reason: RunReason) {
         nonisolated(unsafe) let task = task
         let work = Task { [runner] in
-            await runner.runAndWait(reason: reason)
+            await runner()?.runAndWait(reason: reason)
         }
         task.expirationHandler = { work.cancel() }
         Task { [self] in

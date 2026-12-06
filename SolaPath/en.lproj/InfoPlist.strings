@@ -1,0 +1,5 @@
+"CFBundleDisplayName" = "Sola Path";
+"NSLocationWhenInUseUsageDescription" = "Sola Path shows your location on the map and records the places you visit. Your history stays on your iPhone.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Sola Path records where you stay and how you travel, in the background, to keep your location diary. Your history stays on your iPhone.";
+"NSMotionUsageDescription" = "Sola Path uses motion data to tell walking, cycling and driving apart.";
+"NSHealthShareUsageDescription" = "Sola Path reads walking, running and cycling distance to measure how far you went on foot or by bike.";
