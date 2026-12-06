@@ -113,8 +113,12 @@ public actor StoreReader: ModelActor {
         if let range {
             // Edits can move a visit's times by a few hours; fetch a margin and filter on effective times.
             let s = range.start.addingTimeInterval(-2 * 86400), e = range.end.addingTimeInterval(86400)
+            let rangeStart = range.start.addingTimeInterval(-86400)
             rows = try context.fetch(FetchDescriptor<Visit>(predicate: #Predicate { $0.startUTC < e && $0.startUTC >= s }))
-                + context.fetch(FetchDescriptor<Visit>(predicate: #Predicate { $0.startUTC < s && $0.endUTC == nil }))
+                // Long stays that began earlier: ongoing, or ending in or after the range.
+                + context.fetch(FetchDescriptor<Visit>(predicate: #Predicate {
+                    $0.startUTC < s && ($0.endUTC == nil || $0.endUTC.flatMap { $0 > rangeStart } == true)
+                }))
         } else {
             rows = try context.fetch(FetchDescriptor<Visit>())
         }

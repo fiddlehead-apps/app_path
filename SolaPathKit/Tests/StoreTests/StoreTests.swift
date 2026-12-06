@@ -177,4 +177,14 @@ func draftVisit(_ s: Double, _ e: Double?, _ c: Coordinate = homeC, id: UUID = U
         try await w.runRetention(now: h(24 * 400))
         #expect(try await w.rawCounts().points == 1)
     }
+
+    @Test func longStaysShowOnEveryDayTheyCover() async throws {
+        let (w, r) = try makeStore()
+        var out = TimelineOutput()
+        let hotel = draftVisit(0, 24 * 5, cafeC)
+        out.visits = [hotel]
+        try await w.apply(out, algorithmVersion: 1, window: TimeRange(start: h(0), end: h(200)))
+        let day4 = try await r.items(in: TimeRange(start: h(24 * 3), end: h(24 * 4)))
+        #expect(day4.map(\.id) == [hotel.id])
+    }
 }

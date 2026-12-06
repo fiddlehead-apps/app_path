@@ -1,7 +1,7 @@
 # Sola Path
 
 *   **Author:** Christoph Schneider
-*   **Status:** Accepted for v1 build (revision 3, after review round 2)
+*   **Status:** Accepted for v1 build (revision 3, after review round 2; implementation notes added 2026-12-07)
 *   **Date:** 2026-12-06
 
 --------------------------------------------------------------------------------
@@ -327,9 +327,9 @@ The repo is one Xcode project and one local Swift package, `SolaPathKit`. Each m
 | `Stats` | shared | Statistics and recap queries over `EffectiveTimeline`. | Domain, Store |
 | `Notifications` | shared rules, iPhone delivery | Notification rules, city stay counting, the scheduler, and the notification permission request. | Domain, Store, Stats |
 | `Pipeline` | shared | The stage runner, the timeline stage adapter, background tasks, MetricKit diagnostics. Implements `PipelineTriggering`, `StatusProviding` and `DiagnosticsProviding`. | Domain, Store, Timeline, Enrichment, Stats, Notifications |
-| `SolaKit` | shared | Sola design tokens (the only source of colours and type styles), permission explainer view, iCloud opt-in view, logging. | — |
+| `SolaKit` | shared | Sola design tokens (the only source of colours and type styles, including mode colours and symbols), permission explainer view, logging. | Domain |
 | `SolaPathUI` | shared | SwiftUI screens. | Domain, Store, Stats, SolaKit |
-| `TestSupport` | shared | Fakes for every provider and service protocol, a fake clock and a fake sync engine. Used by tests and `PathReplay`. | Domain |
+| `TestSupport` | shared | Fakes for every provider protocol and a controllable clock. Used by tests and `PathReplay`. | Domain |
 | `PathReplay` | macOS tool | Replays raw traces through the timeline and distance rules. | Domain, Timeline, Enrichment, TestSupport |
 
 **Wiring rule.** No module imports a module that isn't in its "May depend on" column, and only the app target imports `Capture` or `Import`. (`Sync` joins in v1.1.) When a module needs behaviour from a module it can't import:
@@ -886,6 +886,30 @@ Each rejection states the cost it accepts. Small internal choices are in the tab
 --------------------------------------------------------------------------------
 
 ## Detailed Implementation Plan
+
+### Implementation notes (2026-12-07)
+
+The v1 code was written in one pass after revision 3, so the code in `SolaPathKit/` is now the contract of record (Stage 9 round 3, Blocker 1). Where the code settles something this plan left open, or differs from it, the code wins and the difference is listed here:
+
+| Topic | Plan said | Code does | Why |
+| --- | --- | --- | --- |
+| Tools version | 6.2 | 6.4 | The first version that defines `.iOS(.v27)` and `.macOS(.v27)`. |
+| Clock protocol | `Clock` | `TimeSource` | `Clock` clashes with the standard library protocol. |
+| Enum fallback | `init(raw:)`, `.unknown` where present | `StoredEnum.init(stored:)` with a fallback for every enum | One rule for all stored enums. `DataSource` falls back to `.imported`, so an unreadable source can never make a row deletable (round 3, M5). |
+| Contracts | Types spread over Timeline and Store | `Domain/Contracts.swift` holds raw values, builder input and output, import drafts and the effective-timeline items | Modules exchange plain values without importing each other. |
+| Name-based IDs | UUIDv5 with a fixed namespace | Namespace `6F1C2A6E-5B0D-4E8A-9C5E-50A1A7A0C0DE`; names `gap\|<start>\|<reason>`, `import\|<kind>\|<start>\|<end>`, `visit-person\|…`, `place-person\|…`, `motion\|…`, `steps\|…` (seconds since 1970) | Stable IDs make the buffer drain, motion copy and re-import idempotent. |
+| Google import | One structure | Both on-device structures (Android object, iPhone array) | The author's structure is checked in phase 1; the unused branch is deleted then (docs/GoogleExportFormats.md). |
+| Schema phasing | Phase 2 completes the schema, then wipes stores | The full `SchemaV1` exists from the first build; changes before the App Store release are additive only, so no store is wiped (round 3, Blocker 2) | The 14-day recorder test can't be thrown away. |
+| Window start | "earliest raw row inserted since the last pass" | `PipelineState.pendingRawStart`, lowered by every raw append and cleared by each timeline pass | No insertion timestamp column needed. `rawCoverageStart` counts location and status events only, not motion history copied from before the install. |
+| City stays | Ends after 12 hours outside the city | Also ends after more than 24 hours with no visits at all | Without any visit elsewhere there is no evidence of leaving. |
+| "Recent" visits for notifications | 6 hours after the visit started | Ongoing, or ended less than 6 hours ago | iOS sometimes reports a visit only at departure. |
+| Home and Work names | — | Shown as "Home" / "Work" unless the user named them | A business name found within 50 m is wrong for a home. |
+| Motion copy | Part of each Capture wake | A pipeline stage (`MotionCopyStage`) that runs after the buffer drain | It shares the wake budget and needs the store. |
+| SolaKit dependencies | none | Domain | Mode colours and symbols. |
+| UI on macOS | — | `MacShims.swift` lets `SolaPathUI` compile on macOS | `swift build` and the boundary check cover every module. |
+| Test plan | `SolaPath.xctestplan`, iOS simulator tests | `swift test` on macOS; iOS-only adapters are covered by `docs/DeviceTests.md` | iOS-only code is thin adapters. |
+
+The phases below remain the order of the **gates**; the code for all phases exists. Each gate still has to pass on the author's iPhone before the App Store release (milestone C).
 
 Paths are relative to the repo root. The bundle ID prefix is `eu.fiddlehead.sola`, set in `Config/Config.xcconfig` and overridable in `../sola-local.xcconfig`, like the other Sola apps. Each file entry says what the file does and points to the Technical Plan section that holds its rules. Rules and constants aren't repeated here.
 
