@@ -1,0 +1,3 @@
+# The iPhone app's bundle ID ($(BUNDLE_ID_PREFIX).path in Config/Config.xcconfig).
+app_identifier("eu.fiddlehead.sola.path")
+team_id("Z4Z62632W2")

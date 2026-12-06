@@ -1,0 +1,19 @@
+// Sola Path build configuration, the base for every target.
+//
+// Identifiers derive from BUNDLE_ID_PREFIX:
+//   App:              $(BUNDLE_ID_PREFIX).path
+//   Background tasks: $(BUNDLE_ID_PREFIX).path.refresh, $(BUNDLE_ID_PREFIX).path.processing
+//
+// Local overrides go into sola-local.xcconfig next to the repos (not in git); every Sola
+// app reads it if it exists. Typical content:
+//   SOLA_TEAM = ABCDE12345     // the paid team that publishes the apps
+// To build your own copy, set SOLA_TEAM to your team and BUNDLE_ID_PREFIX to something of yours.
+//
+// v1 has no iCloud: CloudKit backup arrives in v1.1 (docs/designs/sola_path.md), so
+// SOLA_ICLOUD from sola-local.xcconfig is ignored here.
+
+BUNDLE_ID_PREFIX = eu.fiddlehead.sola
+SOLA_TEAM = Z4Z62632W2
+DEVELOPMENT_TEAM = $(SOLA_TEAM)
+
+#include? "../../sola-local.xcconfig"

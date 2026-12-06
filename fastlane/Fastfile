@@ -1,0 +1,122 @@
+# Sola Path: App Store texts, screenshots and TestFlight builds.
+# Texts and screenshots live in ../appstore/ (see appstore/metadata.md).
+#
+# The API key stays outside the repo. Set these in your shell (e.g. ~/.zshrc):
+#   export ASC_KEY_ID=ABC123DEFG
+#   export ASC_ISSUER_ID=12345678-aaaa-bbbb-cccc-1234567890ab
+#   export ASC_KEY_PATH=~/.appstoreconnect/AuthKey_ABC123DEFG.p8   # optional, this is the default
+#
+# The App Review contact phone is required by App Store Connect but stays out of the
+# public repo too (the rest of the contact is in appstore/metadata/review_information/):
+#   export ASC_REVIEW_PHONE="+49 171 1234567"
+#
+#   fastlane status                        versions, builds and languages (read-only)
+#   fastlane beta                          archive, sign and upload a build to TestFlight (internal testing)
+#   fastlane beta notes:"What changed"     the same, with "What to Test" text
+#   fastlane metadata                      texts and screenshots for the version in the Xcode project
+#   fastlane metadata screenshots:false    texts only
+#
+# Signing: the API key may not use cloud-managed distribution certificates, so `beta` signs
+# with the Apple ID signed in to Xcode (Settings > Accounts) and uses the API key only for
+# App Store Connect (build number, upload). Nothing here submits for App Review.
+
+default_platform(:ios)
+
+BUILD_DIR = ENV.fetch("BUILD_DIR", "/tmp/sola-build")
+
+platform :ios do
+  private_lane :asc_key do
+    key_id = ENV.fetch("ASC_KEY_ID") { UI.user_error!("Set ASC_KEY_ID (see the top of fastlane/Fastfile).") }
+    issuer_id = ENV.fetch("ASC_ISSUER_ID") { UI.user_error!("Set ASC_ISSUER_ID (see the top of fastlane/Fastfile).") }
+    path = File.expand_path(ENV.fetch("ASC_KEY_PATH", "~/.appstoreconnect/AuthKey_#{key_id}.p8"))
+    UI.user_error!("API key not found at #{path}") unless File.exist?(path)
+    app_store_connect_api_key(key_id: key_id, issuer_id: issuer_id, key_filepath: path)
+  end
+
+  private_lane :app_record do
+    id = CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier)
+    app = Spaceship::ConnectAPI::App.find(id)
+    UI.user_error!("No app with bundle ID #{id} in App Store Connect. Create it first (appstore/metadata.md, \"Create the app\").") unless app
+    app
+  end
+
+  # The App Review contact: files in appstore/metadata/review_information/ plus the
+  # phone number from ASC_REVIEW_PHONE.
+  private_lane :review_information do
+    dir = File.expand_path("../appstore/metadata/review_information", __dir__)
+    read = ->(name) { path = File.join(dir, "#{name}.txt"); File.exist?(path) ? File.read(path).strip : nil }
+    phone = ENV["ASC_REVIEW_PHONE"].to_s.strip
+    UI.user_error!("Set ASC_REVIEW_PHONE, e.g. export ASC_REVIEW_PHONE=\"+49 171 1234567\" (see the top of fastlane/Fastfile).") if phone.empty?
+    UI.user_error!("ASC_REVIEW_PHONE must start with + and the country code, e.g. +49 171 1234567.") unless phone.start_with?("+")
+    {
+      first_name: read.call("first_name"),
+      last_name: read.call("last_name"),
+      email_address: read.call("email_address"),
+      phone_number: phone,
+      notes: read.call("notes")
+    }.compact
+  end
+
+  # MARKETING_VERSION from the Xcode project.
+  private_lane :marketing_version do
+    pbxproj = File.read(File.expand_path("../SolaPath.xcodeproj/project.pbxproj", __dir__))
+    pbxproj[/MARKETING_VERSION = ([\d.]+);/, 1] or UI.user_error!("MARKETING_VERSION not found")
+  end
+
+  desc "Show the App Store versions, the latest TestFlight build and the languages (read-only)"
+  lane :status do
+    asc_key
+    app = app_record
+    UI.message("#{app.name} (#{app.bundle_id})")
+    app.get_app_store_versions.each do |v|
+      locales = v.get_app_store_version_localizations.map(&:locale).sort.join(", ")
+      UI.message("  #{v.version_string}: #{v.app_store_state} - #{locales}")
+    end
+    build = Spaceship::ConnectAPI::Build.all(app_id: app.id, sort: "-uploadedDate", limit: 1).first
+    UI.message(build ? "  latest build: #{build.app_version} (#{build.version}), #{build.processing_state}" : "  no builds yet")
+  end
+
+  desc "Archive, sign and upload a build to TestFlight (internal testing only)"
+  lane :beta do |options|
+    asc_key
+    app_record
+    version = marketing_version
+    number = latest_testflight_build_number(version: version, initial_build_number: 0) + 1
+    UI.message("Building #{version} (#{number})")
+    build_app(
+      project: "SolaPath.xcodeproj",
+      scheme: "SolaPath",
+      configuration: "Release",
+      export_method: "app-store",
+      export_team_id: "Z4Z62632W2",
+      output_directory: File.join(BUILD_DIR, "path-release"),
+      derived_data_path: File.join(BUILD_DIR, "path-release-dd"),
+      xcargs: "-allowProvisioningUpdates CURRENT_PROJECT_VERSION=#{number}",
+      include_symbols: true
+    )
+    upload_to_testflight(
+      changelog: options[:notes],
+      distribute_external: false,
+      skip_waiting_for_build_processing: true
+    )
+  end
+
+  desc "Upload texts and screenshots from appstore/ to App Store Connect (no build, no submission)"
+  lane :metadata do |options|
+    asc_key
+    review = review_information
+    deliver(
+      app_review_information: review,
+      app_version: (options[:version] || marketing_version).to_s,
+      metadata_path: "./appstore/metadata",
+      screenshots_path: "./appstore/screenshots",
+      skip_binary_upload: true,
+      skip_screenshots: options[:screenshots].to_s == "false",
+      overwrite_screenshots: true,
+      submit_for_review: false,
+      automatic_release: false,
+      run_precheck_before_submit: false,
+      force: true # no HTML preview; the files in appstore/ are the source of truth
+    )
+  end
+end
