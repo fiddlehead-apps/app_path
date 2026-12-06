@@ -18,6 +18,14 @@ public struct PlaceCandidate: Sendable, Hashable {
     public var googlePlaceID: String?
     /// The place this one was merged into, if any.
     public var mergedInto: UUID?
+
+    public init(id: UUID, centre: Coordinate, radius: Double, googlePlaceID: String?, mergedInto: UUID?) {
+        self.id = id
+        self.centre = centre
+        self.radius = radius
+        self.googlePlaceID = googlePlaceID
+        self.mergedInto = mergedInto
+    }
 }
 
 public struct GeocodeTask: Sendable, Hashable {
@@ -35,6 +43,21 @@ public struct DistanceTask: Sendable, Hashable {
     public var source: DataSource
     public var attempts: Int
     public var needsHealth: Bool
+    public var currentDistance: Double?
+    public var currentMethod: DistanceMethod
+
+    public init(legID: UUID, range: TimeRange, mode: TransportMode, path: [Coordinate], source: DataSource,
+                attempts: Int, needsHealth: Bool, currentDistance: Double?, currentMethod: DistanceMethod) {
+        self.legID = legID
+        self.range = range
+        self.mode = mode
+        self.path = path
+        self.source = source
+        self.attempts = attempts
+        self.needsHealth = needsHealth
+        self.currentDistance = currentDistance
+        self.currentMethod = currentMethod
+    }
 }
 
 public struct PlaceGeocodeUpdate: Sendable {
@@ -195,7 +218,9 @@ extension StoreWriter {
             }
             return DistanceTask(legID: leg.id, range: TimeRange(start: leg.startUTC, end: leg.endUTC),
                                 mode: try effectiveMode(of: leg), path: leg.pathCoordinates, source: leg.source,
-                                attempts: job.attempts, needsHealth: job.needsHealth)
+                                attempts: job.attempts, needsHealth: job.needsHealth,
+                                currentDistance: leg.distanceMeters,
+                                currentMethod: DistanceMethod(stored: leg.distanceMethodRaw))
         }
     }
 
