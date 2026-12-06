@@ -35,7 +35,7 @@ let package = Package(
             name: "Pipeline",
             dependencies: ["Domain", "Store", "Timeline", "Enrichment", "Stats", "Notifications"]
         ),
-        .target(name: "SolaKit", resources: [.process("Resources")]),
+        .target(name: "SolaKit", dependencies: ["Domain"]),
         .target(
             name: "SolaPathUI",
             dependencies: ["Domain", "Store", "Stats", "SolaKit"],
