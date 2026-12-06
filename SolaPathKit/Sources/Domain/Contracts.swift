@@ -321,7 +321,7 @@ public struct FrequentPlaceHint: Sendable, Hashable {
 
 // MARK: - Effective timeline (what screens, statistics and notifications read)
 
-public struct PersonInfo: Sendable, Hashable, Identifiable {
+public struct PersonInfo: Sendable, Hashable, Identifiable, Codable {
     public var id: UUID
     public var displayName: String
 
@@ -331,7 +331,7 @@ public struct PersonInfo: Sendable, Hashable, Identifiable {
     }
 }
 
-public struct CityInfo: Sendable, Hashable, Identifiable {
+public struct CityInfo: Sendable, Hashable, Identifiable, Codable {
     public var id: UUID
     public var key: String
     public var displayName: String
