@@ -1,0 +1,122 @@
+{
+ "points": [
+  {
+   "id": "bbd31efb-4be8-50cc-9def-5b2addf381e2",
+   "time": "2026-03-02T10:36:00Z",
+   "coordinate": {
+    "latitude": 52.51,
+    "longitude": 13.38
+   },
+   "accuracy": 60,
+   "source": "significantChange",
+   "timeZoneID": "Europe/Berlin"
+  },
+  {
+   "id": "b3b338f2-175d-5acc-80c3-b2e584012354",
+   "time": "2026-03-02T17:36:00Z",
+   "coordinate": {
+    "latitude": 52.505,
+    "longitude": 13.37
+   },
+   "accuracy": 60,
+   "source": "significantChange",
+   "timeZoneID": "Europe/Berlin"
+  }
+ ],
+ "visits": [
+  {
+   "id": "40758c77-0a9f-5485-9101-e317bad01e1c",
+   "arrival": "2026-03-02T00:30:00Z",
+   "departure": "2026-03-02T08:00:00Z",
+   "coordinate": {
+    "latitude": 52.52,
+    "longitude": 13.405
+   },
+   "accuracy": 30,
+   "timeZoneID": "Europe/Berlin",
+   "receivedAt": "2026-03-02T08:00:00Z"
+  },
+  {
+   "id": "a34926d0-b8d4-5892-afee-66a21da1e169",
+   "arrival": "2026-03-02T08:15:00Z",
+   "departure": "2026-03-02T09:30:00Z",
+   "coordinate": {
+    "latitude": 52.526,
+    "longitude": 13.411
+   },
+   "accuracy": 30,
+   "timeZoneID": "Europe/Berlin",
+   "receivedAt": "2026-03-02T09:30:00Z"
+  },
+  {
+   "id": "b4d46879-5bd9-58f1-89c0-ef7f56cdff37",
+   "arrival": "2026-03-02T10:00:00Z",
+   "departure": "2026-03-02T17:00:00Z",
+   "coordinate": {
+    "latitude": 52.49,
+    "longitude": 13.35
+   },
+   "accuracy": 30,
+   "timeZoneID": "Europe/Berlin",
+   "receivedAt": "2026-03-02T17:00:00Z"
+  },
+  {
+   "id": "11b84489-bd18-51c1-924c-b0dae4f1fed2",
+   "arrival": "2026-03-02T18:00:00Z",
+   "departure": "2026-03-02T22:00:00Z",
+   "coordinate": {
+    "latitude": 52.52,
+    "longitude": 13.405
+   },
+   "accuracy": 30,
+   "timeZoneID": "Europe/Berlin",
+   "receivedAt": "2026-03-02T22:00:00Z"
+  }
+ ],
+ "motion": [
+  {
+   "id": "7a686490-8729-50f8-95b9-8f8d388a09f4",
+   "start": "2026-03-02T00:30:00Z",
+   "type": "stationary",
+   "confidence": "high"
+  },
+  {
+   "id": "cc5fb932-bab8-55d4-be16-d4b4429fdd5e",
+   "start": "2026-03-02T08:00:00Z",
+   "type": "walking",
+   "confidence": "high"
+  },
+  {
+   "id": "1211e7e6-e3e4-5655-bce9-691a6c0e8144",
+   "start": "2026-03-02T08:15:00Z",
+   "type": "stationary",
+   "confidence": "high"
+  },
+  {
+   "id": "f137938e-5202-50e2-bcdf-c4ac921e5103",
+   "start": "2026-03-02T09:30:00Z",
+   "type": "automotive",
+   "confidence": "high"
+  },
+  {
+   "id": "3ecfe114-c64c-5357-a6a7-a8a38c155647",
+   "start": "2026-03-02T10:00:00Z",
+   "type": "stationary",
+   "confidence": "high"
+  },
+  {
+   "id": "cc491956-e5ee-5642-9114-3fc49f5a75be",
+   "start": "2026-03-02T17:00:00Z",
+   "type": "automotive",
+   "confidence": "high"
+  },
+  {
+   "id": "83ce07ea-c842-574e-8da5-9f037906ab67",
+   "start": "2026-03-02T18:00:00Z",
+   "type": "stationary",
+   "confidence": "high"
+  }
+ ],
+ "steps": [],
+ "status": []
+}
