@@ -70,9 +70,10 @@ enum DemoData {
         _ = try? await writer.setHome(at: home)
         await run()
         let places = (try? await reader.places()) ?? []
-        if let officePlace = places.min(by: { $0.centre.distance(to: office) < $1.centre.distance(to: office) }) {
-            try? await writer.setPlaceKind(officePlace.id, kind: .work)
-        }
+        func nearest(_ c: Coordinate) -> PlaceInfo? { places.min { $0.centre.distance(to: c) < $1.centre.distance(to: c) } }
+        if let officePlace = nearest(office) { try? await writer.setPlaceKind(officePlace.id, kind: .work) }
+        // Invented names, so screenshots show no real businesses.
+        if let cafePlace = nearest(cafe) { try? await writer.renamePlace(cafePlace.id, name: "Café Kastanie") }
         let visits = (try? await reader.visits(in: nil)) ?? []
         if let annaVisit = visits.first(where: { $0.centre.distance(to: anna) < 100 }), let place = annaVisit.place,
            let person = try? await writer.createPerson(name: "Anna Example", contactIdentifier: nil) {

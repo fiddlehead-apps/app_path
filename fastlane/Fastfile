@@ -13,6 +13,7 @@
 #   fastlane status                        versions, builds and languages (read-only)
 #   fastlane beta                          archive, sign and upload a build to TestFlight (internal testing)
 #   fastlane beta notes:"What changed"     the same, with "What to Test" text
+#   fastlane ipa                           archive and sign an .ipa, no upload (checks signing)
 #   fastlane metadata                      texts and screenshots for the version in the Xcode project
 #   fastlane metadata screenshots:false    texts only
 #
@@ -76,13 +77,14 @@ platform :ios do
     UI.message(build ? "  latest build: #{build.app_version} (#{build.version}), #{build.processing_state}" : "  no builds yet")
   end
 
-  desc "Archive, sign and upload a build to TestFlight (internal testing only)"
-  lane :beta do |options|
-    asc_key
-    app_record
-    version = marketing_version
-    number = latest_testflight_build_number(version: version, initial_build_number: 0) + 1
-    UI.message("Building #{version} (#{number})")
+  desc "Archive and sign an App Store .ipa without uploading (build:<number>, default 1)"
+  lane :ipa do |options|
+    sign_and_export(number: (options[:build] || 1).to_i)
+  end
+
+  private_lane :sign_and_export do |options|
+    number = options[:number]
+    UI.message("Building #{marketing_version} (#{number})")
     build_app(
       project: "SolaPath.xcodeproj",
       scheme: "SolaPath",
@@ -94,6 +96,14 @@ platform :ios do
       xcargs: "-allowProvisioningUpdates CURRENT_PROJECT_VERSION=#{number}",
       include_symbols: true
     )
+  end
+
+  desc "Archive, sign and upload a build to TestFlight (internal testing only)"
+  lane :beta do |options|
+    asc_key
+    app_record
+    number = latest_testflight_build_number(version: marketing_version, initial_build_number: 0) + 1
+    sign_and_export(number: number)
     upload_to_testflight(
       changelog: options[:notes],
       distribute_external: false,

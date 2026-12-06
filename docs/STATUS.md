@@ -8,10 +8,11 @@ Milestones A and B are written in full: recording, timeline, places, distances, 
 
 What was verified:
 
-- `./build.sh --test`: module boundaries (`--explicit-target-dependency-import-check error`), 67 package tests, the replay fixture, German strings complete.
+- `./build.sh --test`: module boundaries (`--explicit-target-dependency-import-check error`), 73 package tests, the package compiled for iOS, the replay fixture, German strings complete.
 - Simulator, Debug and Release builds: no errors and no warnings.
 - Simulator run with `-demoData`: raw visit events and motion go through the real pipeline (timeline builder → place matching → Apple Maps geocoding and business names → distances) and show up in Timeline, Places and Stats, in German and English.
-- A signed Release archive exports to an App Store `.ipa` (team Z4Z62632W2, signed by the Apple ID in Xcode).
+- `fastlane ipa` on the latest commit archives and signs an App Store `.ipa` (team Z4Z62632W2, signed by the Apple ID in Xcode). `fastlane beta` adds only the upload, which hasn't run.
+- `../build-sola-apps.sh --sim path` builds.
 
 ## Needs the author
 
@@ -37,7 +38,8 @@ What was verified:
 - No automatic rebuild after an algorithm change (decision A3); Diagnostics → "Rebuild last 7 days" exists.
 - Statistics load all visits for "all time"; fine for thousands of visits, not measured beyond.
 - The import keeps elements in memory one batch at a time but copies the picked file first; very large exports (hundreds of MB) are untested.
-- Places tab, visit detail, contact picker and the share sheet were compiled but only the Timeline, Places, Stats, Settings and onboarding screens were looked at in the simulator.
+- Only the Timeline, Places, Stats, Settings and the first onboarding screen were looked at in the simulator. Visit and leg detail, the two-tap relabel (CUJ 3), the contact picker, import and the share sheet were compiled but never tapped.
+- Round-3 items still open (see `review/round-3/resolution.md`): gaps aren't clipped by a retimed visit; late Apple Watch samples aren't re-read; no coverage threshold; the stay-detector fallback for phase 3 isn't designed.
 
 ## Log
 
