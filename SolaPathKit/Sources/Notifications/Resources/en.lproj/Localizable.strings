@@ -1,0 +1,16 @@
+"notify.city.first %@" = "First time in %@.";
+"notify.friend.first %@" = "You're at %@'s place.";
+"notify.recap.title" = "Your week";
+"notify.recap.distance %@ %@" = "%1$@, mostly by %2$@";
+"mode.walk" = "walking";
+"mode.run" = "running";
+"mode.cycle" = "bike";
+"mode.automotive" = "vehicle";
+"mode.flight" = "plane";
+"mode.train" = "train";
+"mode.bus" = "bus";
+"mode.tram" = "tram";
+"mode.subway" = "subway";
+"mode.ferry" = "ferry";
+"mode.other" = "other means";
+"mode.unknown" = "moving";
