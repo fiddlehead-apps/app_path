@@ -1,8 +1,8 @@
 # Sola Path
 
 *   **Author:** Christoph Schneider
-*   **Status:** Proposed (revision 2, after review round 1)
-*   **Date:** 2026-11-28
+*   **Status:** Accepted for v1 build (revision 3, after review round 2)
+*   **Date:** 2026-12-06
 
 --------------------------------------------------------------------------------
 
@@ -14,17 +14,17 @@ Sola Path is an iPhone app that keeps a location diary and replaces Google Maps 
 *   **Editing.** You correct the record, tag people from your Contacts on visits, and import your old Google Timeline history.
 *   **Notifications.** It sends three kinds: a Sunday weekly recap, a "new city / been here before" message, and a "visiting a friend" message.
 
-**Where data goes.** Location history is stored on the phone. To name places and measure distances, coordinates are sent to Apple Maps services (see "Network calls"). iCloud backup is opt-in.
+**Where data goes.** Location history is stored on the phone. To name places and measure distances, coordinates are sent to Apple Maps services (see "Network calls"). Version 1 has no iCloud sync of its own: the phone's normal device backup (iCloud Backup or a Mac backup) includes the app's data. The opt-in CloudKit backup that the Sola Design Guidelines ask for arrives in version 1.1, together with the Mac app.
 
-**Scope.** Version 1 is iPhone-only and supports one phone at a time. A Mac app that browses and edits the synced data follows in version 1.1. The app is built first for the author and ships on the App Store as part of the author's Sola app suite. All Sola apps follow these rules:
+**Scope.** Version 1 is iPhone-only and supports one phone at a time. Opt-in CloudKit backup and a Mac app that browses and edits the synced data follow in version 1.1. The app is built first for the author and ships on the App Store as part of the author's Sola app suite. All Sola apps follow these rules:
 - Data is stored on the device first.
 - iCloud is opt-in.
 - No third-party services or SDKs.
 - They share one visual design language.
 
-The written Sola Design Guidelines don't exist yet; `SolaKit` holds placeholders until they do.
+The written Sola Design Guidelines don't exist yet. Shared decisions live in `../sola-common/` next to the other Sola apps, and `SolaKit` holds the visual placeholders until the guidelines exist.
 
-This design was developed from [`concepts_brief.md`](../../concepts_brief.md). It was revised after a five-stage review; the reports are in [`review/round-1/`](../../review/round-1/).
+This design was developed from [`concepts_brief.md`](../../concepts_brief.md). It was revised after two five-stage reviews; the reports are in [`review/round-1/`](../../review/round-1/) and [`review/round-2/`](../../review/round-2/). Revision 3 applies the author's answers to the round-2 decisions (A1–A6) and the three round-2 Blockers.
 
 ### Terms
 
@@ -40,7 +40,7 @@ This design was developed from [`concepts_brief.md`](../../concepts_brief.md). I
 | **Computed data** | Visits, legs, gaps, places and cities built from raw data. It can be rebuilt. |
 | **Edit** | A change the user made, stored separately from computed data. Edits always win. |
 | **Pinned row** | A visit or leg that has an edit or a tag. Rebuilding never changes its ID or its times. |
-| **Recorder** | The one phone allowed to record and compute. |
+| **Raw coverage start** | The time of the first raw event this phone recorded. The timeline builder never rebuilds anything before it. |
 | **Significant location change (SLC)** | An iOS service that wakes the app when the phone has moved roughly 500 m or more, based on cell towers and Wi-Fi. |
 | **Vehicle** | The label shown for the motion state iOS calls `automotive`: car, bus, train or tram, which the phone can't tell apart. |
 
@@ -60,7 +60,8 @@ Many people want a record of where they have been: trips, cities, countries, how
 Numbers marked *(starting value)* are tuned during the build phases and recorded in `docs/Spikes.md`.
 
 **Battery**
-*   Recording costs an average of **3% of battery per day or less** over any 7-day period on the author's iPhone, and no single day goes above 5%. This is measured from Settings → Battery.
+*   Recording costs an average of **3% of a full charge per day or less** over any 7-day period on the author's iPhone, and no single day goes above 5%.
+*   **How it's measured** (author decision A6): Settings → Battery shows each app's *share* of the battery used that day. The daily cost is that share multiplied by the day's total drain in percentage points. Example: the app has 6% of usage on a day the battery fell by 60 points, so it cost 3.6% of a full charge. Charging during the day is counted by adding up the drops in the battery chart.
 *   This target is an assumption until the recorder test in phase 0 confirms it.
 
 **Visits**
@@ -99,24 +100,25 @@ Numbers marked *(starting value)* are tuned during the build phases and recorded
 
 **Your data**
 *   **Export:** all visits, legs, places, cities, people, tags and edits as one JSON file, and all legs as one GPX file. Raw data isn't exported.
-*   **Delete:** any visit, place, person, day or date range, or everything. "Everything" includes the iCloud copy.
+*   **No delete in v1** (author decision A4). The record is corrected by merging, retiming, relabelling and untagging. A wrong visit can only be merged into a neighbour. Deleting the app deletes all its data.
 
 **Privacy**
-*   With backup off, the app connects only to Apple Maps services. With backup on, CloudKit and Apple push notifications are added.
+*   The app connects only to Apple Maps services.
 *   The target App Store privacy label is "Data Not Collected".
 
 **Backup**
-*   iCloud backup is opt-in and uses Apple's standard iCloud encryption.
-*   Restoring on a new iPhone brings back all visits, legs, places, people, tags and edits.
+*   v1 relies on the phone's device backup. The store lives in Application Support and is not excluded from backup, so restoring a device backup brings back everything, including raw data.
+*   Opt-in CloudKit backup comes in v1.1 (author decision A1).
 
 **Ready for version 1.1**
-*   The v1 data model keeps the choices that are hard to change after the first CloudKit deploy: record names, edits and tags as separate records, and removal markers.
-*   v1.1 adds editing from a second device (the Mac) by adding fields. No existing field is renamed, removed or retyped.
+*   Edits and tags are separate records with stable IDs, so v1.1 can map them to CloudKit records without a data migration of their meaning.
+*   v1.1 adds the sync-only fields (`ckSystemFields`, `syncHash`) and the pending-change table through a SwiftData migration.
 
 ## Non-Goals
 
 *   **Platforms.** No Mac app in v1 (moved to v1.1). No Android, no iPad-specific layout, no Apple Watch app.
-*   **Two active devices.** v1 supports one phone at a time. Using two iPhones at once, or editing from a second device, waits for v1.1.
+*   **iCloud sync.** No CloudKit backup and no second device in v1. Both come in v1.1.
+*   **Deleting history.** No delete actions in v1 (see Goals).
 *   **Services and bundled data.**
     *   No Google or other third-party services, SDKs or analytics.
     *   No server run by the author.
@@ -125,7 +127,6 @@ Numbers marked *(starting value)* are tuned during the build phases and recorded
 *   **Automatic detection of specific vehicles.** Train, bus, tram and ferry are set by the user.
 *   **Contact addresses.** The app never reads postal addresses or any other field beyond the name from contact cards.
 *   **Import scope.** Only one Google export format is imported: the one the author's own export uses (see "Google import").
-*   **Encryption.** No CloudKit encrypted fields (see Alternative I).
 *   **Later features.** These come after v1: photos and notes on visits, splitting a visit, automatic friend-place suggestions, places where nothing is recorded, and city merging.
 
 ## Open Questions and Risks
@@ -134,27 +135,27 @@ Numbers marked *(starting value)* are tuned during the build phases and recorded
 
 | Question | Decided when | Default until then |
 | --- | --- | --- |
-| **Bundle ID prefix and CloudKit container name.** Both are permanent once shipped. | Before phase 0 (a prerequisite) | none; the build can't start without it |
 | **Which Google export structure the author's file uses.** | Phase 1 | The `semanticSegments` structure described in the community article ([Dawarich](https://dawarich.app/blog/whats-inside-your-google-timeline-export/)) |
 | **Whether the battery target holds, and which sampling policy ships.** | Phase 0 | `none` |
-| **Which `MKMapItem` address fields hold city, region and country code under a fixed locale.** Developer forum posts report gaps in the `CLPlacemark` replacements. | Phase 1 | — |
+| **Whether `cityWithContext` gives stable city keys across a country.** The iOS 26 `MKAddressRepresentations` has `cityName`, `cityWithContext`, `regionName` (the country name) and `region` (the country as `Locale.Region`), but no state or province field. | Phase 1 geocoder probe | Key = country code + `cityWithContext(.short)` |
 | **Business names from MapKit's points-of-interest search.** It's an Apple service, under the same privacy line as the geocoder. | Author to confirm | On, with a Settings switch |
 | **Notification counting rules.** City stays count imported visits; the home city is excluded; N includes the current visit. | Author to confirm | As written in "Notifications" |
-| **Raw data retention.** Raw data is kept 365 days and not backed up, so a restored phone can't reprocess old history. | Author to confirm | 365 days, not backed up |
+| **Raw data retention.** Raw data is kept 365 days. | Author to confirm | 365 days |
+
+Decided in revision 3: the bundle ID is `eu.fiddlehead.sola.path`, from the suite's `BUNDLE_ID_PREFIX = eu.fiddlehead.sola` (author decision A5, adjusted to the suite convention on 2026-12-06).
 
 ### Risks
 
 | Risk | Where it is handled | Status |
 | --- | --- | --- |
-| The 3% battery target is not met. | Phase 0 gate; sampling policy; second battery check in milestone C | Assumption |
+| The 3% battery target is not met. | Phase 0 gate; sampling policy | Assumption |
 | iOS behaviour after a force-quit (whether visit and SLC events still relaunch the app). | Device test checklist | Assumption |
-| App Review rejects the "Always" location justification. | Onboarding explains the purpose before the prompt; the review notes describe the diary feature and the opt-in iCloud backup | Open |
+| App Review rejects the "Always" location justification. | Onboarding explains the purpose before the prompt; the review notes describe the diary feature | Open |
 | The app gets no wake for 7 days, so CoreMotion history is lost. | Gap with reason `noData`; Status screen shows the last wake | Accepted |
-| MapKit throttles geocoding. | One-request-per-second limiter with backoff; persistent queue | Rate unverified; measured in phase 1 |
-| CloudKit throttles the first upload after a large import. | `CKSyncEngine` batching and backoff; progress in Settings | Accepted |
+| MapKit throttles geocoding. | One-request-per-second limiter with backoff; persistent queue; network and throttle errors don't use up attempts | Rate unverified; measured in phase 1 |
 | Coordinates sit unencrypted in the pre-unlock buffer until the first unlock. | Author decision (Alternative T); buffer deleted after drain | Accepted |
-| An old phone that records while offline uploads duplicates after a handover. | Known limitation; fencing in v1.1 | Accepted |
-| CloudKit schema choices are permanent after the first deploy. | "Rollout" in Non-Functional Requirements | Handled by gate |
+| No delete in v1: a visit the phone invented can only be merged away. | Author decision A4 | Accepted |
+| Device backup is all-or-nothing and many people turn it off. | CloudKit backup in v1.1; JSON export meanwhile | Accepted for v1 |
 
 ## Critical User Journeys (CUJs)
 
@@ -235,51 +236,49 @@ Numbers marked *(starting value)* are tuned during the build phases and recorded
     *   Tapping it opens the recap screen with the full numbers, computed when the screen opens.
     *   A week with no visits sends nothing.
 
-### CUJ 8: Backup and restore to a new iPhone
+### CUJ 8: Restore to a new iPhone from a device backup
 
-*   **Given**: The old iPhone has iCloud backup on and has synced.
-*   **When**: The user installs Sola Path on a new iPhone that has no Sola Path data, signed in to the same iCloud account, and turns on iCloud backup.
+*   **Given**: The old iPhone is backed up with iCloud Backup or to a Mac.
+*   **When**: The user sets up a new iPhone from that backup and opens Sola Path.
 *   **Then**:
-    *   All visits, legs, places, people, tags and edits download, and the new phone becomes the recorder.
-    *   **If the old phone is still in use:** the next time it's online, it stops recording, turns its backup off, and shows "Recording moved to another iPhone".
-    *   **Duplicates:** none appear, as long as the old phone was online when or after the new phone took over.
-    *   **Known limitation:** an old phone that keeps recording while offline can upload duplicates when it reconnects. The user deletes them by hand.
+    *   All visits, legs, places, people, tags, edits and raw data are there.
+    *   iOS may ask for location permission again. The Status screen says so if recording isn't active **(verify on device)**.
+    *   The timeline builder doesn't touch anything before the new phone's first raw event, so restored history isn't rebuilt or deleted.
 
-### CUJ 9: Export and delete
+### CUJ 9: Export
 
 *   **Given**: The user has months of history.
-*   **When**: The user exports their data, then deletes one day.
-*   **Then**:
-    *   The export produces one JSON file and one GPX file.
-    *   The deleted day disappears from the timeline and statistics, and its raw data is deleted from the phone.
-    *   If backup is on, the day's records are marked removed in iCloud too.
-    *   Reprocessing can't bring the day back, because its raw data is gone.
+*   **When**: The user exports their data.
+*   **Then**: The export produces one JSON file and one GPX file, shared through the share sheet.
 
 ## Technical Plan (Architecture)
 
 ### Decisions this plan is built on
 
-"Author" means the author decided. "Review" means it came from the review of `concepts_brief.md` or from review round 1, and the author accepted it. "Delegated" means the author asked Claude to choose; these still need the author's confirmation.
+"Author" means the author decided. "Review" means it came from a review and the author accepted it. The five decisions marked "Delegated" in revision 2 were confirmed by the author on 2026-12-06 (A2).
 
 | Decision | Choice | Decided by |
 | --- | --- | --- |
 | Platforms | iPhone in v1; the Mac in v1.1, from the same SwiftUI project | Author |
 | Minimum OS | iOS 27 / macOS 27 | Author |
+| Bundle ID | `eu.fiddlehead.sola.path`, team and prefix from the suite's `Config.xcconfig` pattern | Author (A5) |
 | Local storage | SwiftData | Author |
-| Sync | The app's own layer on `CKSyncEngine`, in the CloudKit private database. SwiftData's built-in CloudKit sync deletes local data when the user signs out of iCloud, and doesn't let the app control conflicts. | Author |
-| Devices | One phone at a time. Backup and restore in v1; editing from a second device in v1.1. | Author |
-| CloudKit encryption | Standard fields, no `encryptedValues` | Author |
+| Backup and sync | None of its own in v1; device backup covers it. The app's own `CKSyncEngine` layer and the Mac come in v1.1. | Author (A1) |
+| Devices | One phone at a time | Author |
+| Delete | No delete actions in v1 | Author (A4) |
 | Walking, running and cycling distance | HealthKit first, CoreMotion pedometer as fallback | Author |
 | People | System contact picker; no Contacts permission | Author |
 | Pre-unlock events | Unencrypted buffer file, drained and deleted after the first unlock | Author |
-| Rebuild after an algorithm change | Day by day; days with pinned rows are skipped | Author |
-| Geocoding | MapKit `MKReverseGeocodingRequest` with a fixed locale for keys. Chosen because `CLGeocoder` is deprecated from iOS 26. | Author (Apple-only); API from review |
+| Rebuild after an algorithm change | Deferred to the first algorithm change. Until then a Diagnostics action rebuilds a chosen range with the live-window builder. | Author (A3) |
+| Geocoding | MapKit `MKReverseGeocodingRequest` with a fixed locale for keys | Author (Apple-only); API from review |
 | Module boundaries | Separate targets, enforced by the compiler | Author |
-| Import scope | One Google export structure, the one the author's file uses | Delegated |
-| Notification timing | Best effort; no timer | Delegated |
-| Build milestones | A: first build for the author; B: people, notifications, statistics; C: sync; D: App Store | Delegated |
-| Vehicle distance | Path length first; Apple routing only if phase 4 shows path length misses the goal | Delegated |
-| Statistics | Computed on demand; no stored summaries | Delegated |
+| Import scope | One Google export structure, the one the author's file uses | Author (A2) |
+| Notification timing | Best effort; no timer | Author (A2) |
+| Build milestones | A: first build for the author; B: people, notifications, statistics; C: App Store. The first TestFlight upload contains A and B. | Author (A2) |
+| Vehicle distance | Path length first; Apple routing only if phase 4 shows path length misses the goal | Author (A2) |
+| Statistics | Computed on demand; no stored summaries | Author (A2) |
+| Battery metric | Share × total drain, as a percentage of a full charge | Author (A6) |
+| Languages | English and German; German is the primary App Store language, as in the other Sola apps | Author |
 
 ### How the pieces fit together
 
@@ -297,8 +296,8 @@ Numbers marked *(starting value)* are tuned during the build phases and recorded
 │ Raw data (SwiftData,        │    │ Pipeline (one pass at a time)               │
 │ this phone only, 365 days)  │───▶│  drain buffer → timeline → places →         │
 └─────────────────────────────┘    │  job queue (names, cities, distances) →     │
-                                   │  notifications → sync hand-off              │
-  Google export ──▶ Import ───────▶│  (processing task adds: rebuild, retention) │
+                                   │  notifications                              │
+  Google export ──▶ Import ───────▶│  (processing task adds: retention)          │
                                    └──────────────────┬──────────────────────────┘
                                                       ▼
 ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -306,23 +305,21 @@ Numbers marked *(starting value)* are tuned during the build phases and recorded
 │  computed: Visit, Leg, Gap, Place, City   edits: VisitEdit, LegEdit, PlaceEdit│
 │  people: Person, VisitPerson, PlacePerson   local: raw, jobs, logs, state     │
 └───────────────┬────────────────────────────────────────┬────────────────────┘
-                │ EffectiveTimeline + change stream      │ PendingSyncChange rows
-                ▼                                        ▼
-         SwiftUI screens                        Sync (CKSyncEngine) ⇄ iCloud
-                                                (only when backup is on)
+                │ EffectiveTimeline + change stream
+                ▼
+         SwiftUI screens
 ```
 
 **Design rule.** Each stage reads saved data and writes saved data. No stage calls another directly. Each stage records how far it got (a watermark), so it can run again after a crash, a kill or an algorithm change without creating duplicates.
 
 ### Code layout
 
-The repo is one Xcode project and one local Swift package, `SolaPathKit`. Each module is its own target, so the compiler enforces which module may depend on which.
+The repo is one Xcode project and one local Swift package, `SolaPathKit`. Each module is its own target, so the compiler enforces which module may depend on which. The package declares one library product, `SolaPathKit`, that contains every module the app imports (not `TestSupport`), and one executable product, `path-replay`. The Xcode project follows the other Sola apps: `Config/Config.xcconfig` with `BUNDLE_ID_PREFIX`, an optional `../sola-local.xcconfig`, and a synchronized `SolaPath/` folder.
 
 | Module | Platform | What it does | May depend on |
 | --- | --- | --- | --- |
 | `Domain` | shared | Value types, enums, ID helpers, the pinning rule, provider protocols, and the service protocols that let modules reach each other (see "Wiring rule"). Foundation only. | — |
 | `Store` | shared | SwiftData models, `StoreWriter`, `EffectiveTimeline`, the change stream, settings, export, retention. | Domain |
-| `Sync` | shared | `CKSyncEngine` wrapper and delegate, record mapping, the recorder role. Implements `RecorderRoleProviding` and `BackupControlling`; provides the sync hand-off stage. | Domain, Store |
 | `Capture` | iPhone | Location manager, trip sampling, copying motion and step history, the pre-unlock buffer, and the location and motion permission requests. Publishes `CaptureEvent`s; provides the buffer-drain stage. | Domain, Store |
 | `Timeline` | shared | Pure functions: raw data and existing rows in; visits, legs and gaps out. | Domain |
 | `Enrichment` | shared | Place matching, the job queue, the rate limiter, MapKit and HealthKit providers, and the Health permission request. | Domain, Store |
@@ -335,7 +332,7 @@ The repo is one Xcode project and one local Swift package, `SolaPathKit`. Each m
 | `TestSupport` | shared | Fakes for every provider and service protocol, a fake clock and a fake sync engine. Used by tests and `PathReplay`. | Domain |
 | `PathReplay` | macOS tool | Replays raw traces through the timeline and distance rules. | Domain, Timeline, Enrichment, TestSupport |
 
-**Wiring rule.** No module imports a module that isn't in its "May depend on" column, and only the app target imports `Capture`, `Sync` or `Import`. When a module needs behaviour from a module it can't import:
+**Wiring rule.** No module imports a module that isn't in its "May depend on" column, and only the app target imports `Capture` or `Import`. (`Sync` joins in v1.1.) When a module needs behaviour from a module it can't import:
 - it uses a protocol declared in `Domain`
 - the providing module implements that protocol
 - `AppEnvironment` creates the concrete type and injects it
@@ -344,13 +341,11 @@ Events that flow upward travel as an `AsyncStream`, and the app target forwards 
 
 | Service protocol | Used by | Implemented by |
 | --- | --- | --- |
-| `RecorderRoleProviding` | Capture, Notifications, Import, SolaPathUI | Sync. Milestones A and B use a stub that always returns `true`. |
 | `PipelineTriggering` | SolaPathUI, app target | Pipeline |
-| `PipelineStage` | Pipeline | Capture (buffer drain), Sync (hand-off) |
+| `PipelineStage` | Pipeline | Capture (buffer drain) |
 | `ImportControlling` | SolaPathUI | Import |
-| `BackupControlling` | SolaPathUI | Sync |
 | `PermissionRequesting` | SolaPathUI | `AppEnvironment` combines the requests from Capture, Enrichment and Notifications |
-| `StatusProviding`, `DiagnosticsProviding` | SolaPathUI | Pipeline, with capture and sync state injected by `AppEnvironment` |
+| `StatusProviding`, `DiagnosticsProviding` | SolaPathUI | Pipeline, with capture state injected by `AppEnvironment` |
 | `ProtectedDataSignal` | Store, Enrichment, Capture | App target, using `UIApplication`'s protected-data notifications |
 
 Platform-specific code (UIKit, `BGTaskScheduler`, the contact picker, `CLLocationManager`) sits behind `#if os(iOS)` or in the app target. That lets `swift build` and `swift test` run on macOS.
@@ -359,11 +354,10 @@ Platform-specific code (UIKit, `BGTaskScheduler`, the contact picker, `CLLocatio
 
 **Startup.** iOS relaunches the app in the background for location events. `AppDelegate.application(_:didFinishLaunchingWithOptions:)` runs these steps in order:
 1. Create `AppEnvironment`. The store isn't opened yet; see "Before the first unlock".
-2. Start `LocationCapture`. It reads `capture-config.json` and holds a `CLServiceSession` asking for "Always" authorisation. If `isRecorder` is true and recording isn't paused, it starts visit monitoring and significant-change monitoring.
+2. Start `LocationCapture`. It reads `capture-config.json` and holds a `CLServiceSession` asking for "Always" authorisation. If recording isn't paused, it starts visit monitoring and significant-change monitoring.
 3. Register background tasks.
 4. Set the `UNUserNotificationCenter` delegate.
-5. Call `registerForRemoteNotifications()`.
-6. Open the store if it's available, and start sync if backup is on. Otherwise wait for `ProtectedDataSignal`.
+5. Open the store if it's available. Otherwise wait for `ProtectedDataSignal`.
 
 **Each wake.** A wake is a visit event, significant change, background refresh or the app opening. Capture's work runs inside `beginBackgroundTask`:
 1. Append the event as a `RawVisitEvent` or `RawLocationSample`, including the device's current time zone ID. Open visit ends (`.distantPast`, `.distantFuture`) are stored as empty.
@@ -385,7 +379,7 @@ The unused policy is deleted after phase 4.
 **Before the first unlock.** After a reboot, iOS can wake the app before the user has unlocked the phone. Files with the default protection class can't be read until then.
 - **Detecting it:** at first launch the app writes a small sentinel file with protection `completeUntilFirstUserAuthentication`. If the sentinel can't be read, the phone hasn't been unlocked since boot. (`isProtectedDataAvailable` isn't used for this, because it turns false every time the phone locks.)
 - **While it lasts:** Capture appends each event as one JSON line to `prebuffer.jsonl`, which has `.noFileProtection`. Each line carries a UUID that becomes the raw row's `id`.
-  - Settings that Capture needs (`isRecorder`, `recordingPaused`, `samplingPolicy`) come from `capture-config.json`, which also has `.noFileProtection` and holds no location data.
+  - Settings that Capture needs (`recordingPaused`, `samplingPolicy`) come from `capture-config.json`, which also has `.noFileProtection` and holds no location data.
   - Pipeline runs do nothing.
 - **Draining:** on `ProtectedDataSignal`, or the first wake that can read the sentinel:
   1. rename the buffer to `prebuffer-draining.jsonl`
@@ -400,13 +394,15 @@ The unused policy is deleted after phase 4.
 - Without Motion, legs have mode `unknown` (shown as "Moving").
 - When "Always" is revoked or restored, or recording is paused or resumed, Capture appends a `RawStatusEvent`. The timeline builder turns these into gaps.
 
-**Recorder role.** Capture receives a `RecorderRoleProviding`. It starts monitoring only while `isRecorder` is true. When the role is lost, it calls `stopMonitoringVisits()`, `stopMonitoringSignificantLocationChanges()` and `stopUpdatingLocation()`, and appends a `recorderLost` status event.
 
 ### Timeline builder
 
-The builder is a pure function in `Timeline`, with the types in "Data contracts". It runs in two modes:
-- **Live window:** on each pipeline pass, the last 48 hours, extended back to the start of any visit that crosses the window edge. A long visit is never cut in two.
-- **Rebuild:** one local day at a time, after an algorithm version change (see below).
+The builder is a pure function in `Timeline`. It runs over one **window** per pipeline pass (fix for round-2 Blocker B1):
+- **Start of the window:** the earlier of "now minus 48 hours" and "the earliest raw row inserted since the last pass" (late motion copies and the drained pre-unlock buffer can be older than 48 hours).
+- **Never before `rawCoverageStart`**, the first raw event this phone recorded (stored in `PipelineState`). History from a restore or an import that is older than this is never rebuilt or deleted.
+- **Extended to visit boundaries:** back to the start of any visit that crosses the window start, so a long visit is never cut in two.
+- **Only rows with source `native`** are candidates for deletion. Imported rows are never touched by the builder.
+- **Diagnostics rebuild:** Diagnostics can run the same builder over a chosen older range, one window at a time. There is no automatic rebuild in v1 (author decision A3).
 
 Steps (all numbers are *starting values* in `TimelineConfig`):
 1. **Visits.**
@@ -419,10 +415,10 @@ Steps (all numbers are *starting values* in `TimelineConfig`):
    - `permissionRevoked` and `recordingPaused` gaps come from status events, whatever their length.
    - `locationMissing`: motion data exists but no location data for more than 3 hours outside a visit, for example after a force-quit.
    - `noData`: neither exists for more than 3 hours.
-5. **Pinned rows.** A visit or leg is pinned if it has an edit record (including one marked removed) or, for visits, at least one tag.
+5. **Pinned rows.** A visit or leg is pinned if it has an edit record (including one marked merged away) or, for visits, at least one tag.
    - It keeps its ID, start and end, and the builder builds the other rows around it without merging across it, splitting it or deleting it.
-   - The one exception: a pinned visit that is still ongoing may get its end time set.
-   - A removed pinned row still counts as occupied time, so the same raw data can't recreate it.
+   - The one exception: a pinned visit or leg that is still ongoing (its end is the last raw event) may get its end time set.
+   - A merged-away pinned row still counts as occupied time, so the same raw data can't recreate it.
 6. **Stable IDs for unpinned rows.** "Overlap" is the overlapping time divided by the shorter of the two intervals, with an open end treated as now.
    - A new visit reuses an existing unpinned visit's ID at 50% overlap or more and within 150 m.
    - A new leg reuses an existing unpinned leg's ID if it runs between the same two visits and overlaps by 50% or more.
@@ -430,23 +426,21 @@ Steps (all numbers are *starting values* in `TimelineConfig`):
    - Everything else gets a new ID.
 7. **Stamping.** Every output row gets `algorithmVersion`.
 
-**Rebuilding after an algorithm change.** When the stored algorithm version (`PipelineState`) is lower than `TimelineConfig.algorithmVersion`, the processing task rebuilds history one local day at a time, newest first. It skips:
-- days with no raw data on this phone: days older than the retention period, restored history, and deleted days
-- days that contain a pinned row
-
-The `rebuildOldestFinishedDay` watermark lets the rebuild resume after being stopped. Skipped rows keep their old version number.
+**Algorithm changes.** Rows carry `algorithmVersion`. v1 ships version 1 and has no automatic rebuild. The first change to the builder after milestone A designs the rebuild (author decision A3); until then the Diagnostics range rebuild is the tool.
 
 ### Places, cities and enrichment
 
 **Matching visits to places** (`PlaceMatcher`, a pipeline stage; the only code that creates places):
 - Each visit without a place is assigned to the nearest place whose radius (75 m, *starting value*) contains its centre. Places that were removed are skipped, and merged places resolve to the place they were merged into.
-- Imported visits with a Google place ID join the place that already has that ID.
+- Imported visits with a Google place ID (`Visit.googlePlaceID`) join the place that already has that ID; a new place created for them copies the ID.
 - Otherwise a new `Place` is created at the visit's centre, with a `GeocodeJob`.
 - A place's centre doesn't move after creation.
 
 **Job queue** (`JobQueue`). Geocoding and distance jobs are saved rows, run in priority order: native before imported, and newest first within each group.
 - **Geocoding** goes through one rate limiter: one request per second (*starting value*, measured in phase 1). When MapKit reports `MKError.loadingThrottled`, the delay doubles, from 2 seconds up to 10 minutes. It resets after 20 successes in a row.
-- **Failed jobs** retry with the same doubling delay, up to 8 attempts, then become `failedPermanently`. A geocode that returns no address becomes `noResult`, and the place is shown as "Unnamed place".
+- **Failed jobs** retry with the same doubling delay. Only `.other` errors count as attempts; after 8 of them the job becomes `failedPermanently`. `.network` and `.throttled` errors don't count (fix for round-2 Blocker B3).
+- **Offline:** the queue pauses while `NWPathMonitor` reports no network, and resumes on the next pass after it returns.
+- **No result:** a geocode that returns no address becomes `noResult`, and the place is shown as "Unnamed place".
 - **Jobs that need HealthKit** wait until `ProtectedDataSignal` reports data available.
 - **Who creates distance jobs:**
   - the timeline stage, for each new leg or leg whose times changed
@@ -454,16 +448,16 @@ The `rebuildOldestFinishedDay` watermark lets the rebuild resume after being sto
   - import, for imported legs without a Google distance
 
 **Geocoding a place** (`MapKitGeocoder`):
-1. `MKReverseGeocodingRequest` for the place's centre, with `preferredLocale` set to `en_US_POSIX`. From the result the app stores:
-   - the street address, as the place's `systemName`
-   - the country code
-   - the city name and region, which build the city key
-2. If no `City` with that key exists, one more request in the device's locale gets the city's display name. That's one request per city, not per place.
+1. `MKReverseGeocodingRequest` for the place's centre, with `preferredLocale` set to `en_US_POSIX`. From the first `MKMapItem` the app stores:
+   - `address.shortAddress` (or `fullAddress`), as the place's `systemName`
+   - the country code, from `addressRepresentations.region?.identifier`
+   - `addressRepresentations.cityWithContext(.short)`, which builds the city key
+2. If no `City` with that key exists, one more request in the device's locale gets the city's display name (`cityName`). That's one request per city, not per place.
 3. If business names are on, `MKLocalPointsOfInterestRequest` within 50 m. The closest result replaces `systemName`, and its category and `MKMapItem.Identifier` are stored.
 
-Which `MKMapItem` fields hold city, region and country code is confirmed in phase 1.
+The phase 1 geocoder probe checks that these fields are filled for the author's places.
 
-**City keys.** A city's key is the country code, region and city name from the fixed-locale result, lowercased with accents removed, for example `pt|porto|porto`. When Apple returns no city, the region stands in for it. Because the locale is fixed, a change of device language doesn't create a second city. City merging isn't in v1.
+**City keys.** A city's key is the country code and `cityWithContext(.short)` from the fixed-locale result, lowercased with accents and punctuation removed, for example `pt|porto` or `us|cupertino ca`. When Apple returns no city, the place has a country but no city. Because the locale is fixed, a change of device language doesn't create a second city. City merging isn't in v1.
 
 **Distance per leg** (`DistanceCalculator`). Each leg stores `distanceMeters` and `distanceMethod`. Factors are *starting values* set in phase 4.
 
@@ -487,9 +481,7 @@ Which `MKMapItem` fields hold city, region and country code is confirmed in phas
 All models are SwiftData `@Model` classes in `Store`, grouped in `SchemaV1`.
 - Enums are stored as `String` raw values, with typed accessors. Unknown values read as `.unknown` where the enum has it.
 - Coordinates are stored as two `Double`s.
-- Every synced model also has two local-only fields that are never sent to CloudKit:
-  - `ckSystemFields: Data?`, CloudKit's encoded system fields
-  - `syncHash: Data?`, a SHA-256 of the synced fields. `StoreWriter` skips writes that don't change it.
+- The sync-only fields from revision 2 (`ckSystemFields`, `syncHash`) are left out of v1 and added by the v1.1 migration.
 
 **Enums** (`Domain`):
 
@@ -503,7 +495,7 @@ All models are SwiftData `@Model` classes in `Store`, grouped in `SchemaV1`.
 | `DistanceMethod` | `health`, `pedometer`, `pathLength`, `greatCircle`, `google`, `none` |
 | `PlaceKind` | `home`, `work`, `other` |
 | `RawLocationSource` | `visitArrival`, `visitDeparture`, `significantChange`, `gps` |
-| `StatusEventKind` | `recordingPaused`, `recordingResumed`, `permissionRevoked`, `permissionRestored`, `recorderLost`, `recorderGained` |
+| `StatusEventKind` | `recordingPaused`, `recordingResumed`, `permissionRevoked`, `permissionRestored` |
 | `JobState` | `pending`, `done`, `noResult`, `failedPermanently` |
 | `TripSamplingPolicy` | `none`, `driving` |
 
@@ -517,17 +509,17 @@ All models are SwiftData `@Model` classes in `Store`, grouped in `SchemaV1`.
 | `RawPedometerInterval` | `id: UUID`, `start: Date`, `end: Date`, `steps: Int`, `distanceMeters: Double?` |
 | `RawStatusEvent` | `id: UUID`, `time: Date`, `kindRaw: String` |
 
-**Computed data** (synced, written only by the recorder):
+**Computed data** (rebuilt by the pipeline or written by import):
 
 | Model | Fields |
 | --- | --- |
-| `Visit` | `id: UUID`, `startUTC: Date`, `endUTC: Date?` (empty while ongoing), `timeZoneID: String`, `latitude: Double`, `longitude: Double`, `placeID: UUID?`, `sourceRaw: String`, `algorithmVersion: Int`, `modifiedAt: Date` |
+| `Visit` | `id: UUID`, `startUTC: Date`, `endUTC: Date?` (empty while ongoing), `timeZoneID: String`, `latitude: Double`, `longitude: Double`, `placeID: UUID?`, `googlePlaceID: String?` (imported visits), `sourceRaw: String`, `algorithmVersion: Int`, `modifiedAt: Date` |
 | `Leg` | `id: UUID`, `startUTC: Date`, `endUTC: Date`, `timeZoneID: String`, `fromVisitID: UUID?`, `toVisitID: UUID?`, `modeRaw: String`, `modeConfidenceRaw: String`, `distanceMeters: Double?`, `distanceMethodRaw: String`, `path: Data` (encoded polyline, precision 1e-5, at most 500 points; longer paths are thinned), `sourceRaw: String`, `algorithmVersion: Int`, `modifiedAt: Date` |
 | `Gap` | `id: UUID` (UUIDv5 of start and reason), `startUTC: Date`, `endUTC: Date`, `reasonRaw: String`, `algorithmVersion: Int`, `modifiedAt: Date` |
 | `Place` | `id: UUID`, `latitude: Double`, `longitude: Double`, `radiusMeters: Double`, `systemName: String?`, `poiCategory: String?`, `mapItemIdentifier: String?`, `cityID: UUID?`, `countryCode: String?`, `googlePlaceID: String?`, `modifiedAt: Date` |
 | `City` | `id: UUID`, `key: String`, `displayName: String`, `countryCode: String`, `latitude: Double`, `longitude: Double` (centre of the first place in it), `modifiedAt: Date` |
 
-**Edits** (synced; each edit's `id` equals its target's `id`, so there is never more than one edit per target):
+**Edits** (each edit's `id` equals its target's `id`, so there is never more than one edit per target). `isRemoved` is kept in the schema for v1.1 but nothing in v1 sets it, except merges:
 
 | Model | Fields |
 | --- | --- |
@@ -535,118 +527,65 @@ All models are SwiftData `@Model` classes in `Store`, grouped in `SchemaV1`.
 | `LegEdit` | `id: UUID`, `modeRaw: String?`, `isRemoved: Bool`, `modifiedAt: Date` |
 | `PlaceEdit` | `id: UUID`, `name: String?`, `kindRaw: String?`, `mergedIntoPlaceID: UUID?`, `isRemoved: Bool`, `modifiedAt: Date` |
 
-**People** (synced):
+**People:**
 
 | Model | Fields |
 | --- | --- |
 | `Person` | `id: UUID`, `displayName: String`, `isRemoved: Bool`, `modifiedAt: Date` |
 | `VisitPerson` | `id: UUID` (UUIDv5 of visit ID and person ID), `visitID: UUID`, `personID: UUID`, `isRemoved: Bool`, `modifiedAt: Date` |
 | `PlacePerson` | `id: UUID` (UUIDv5 of place ID and person ID), `placeID: UUID`, `personID: UUID`, `isRemoved: Bool`, `modifiedAt: Date`. A row that isn't removed means "this is the person's place". |
-| `PersonContactLink` (this phone only) | `personID: UUID`, `contactIdentifier: String` |
+| `PersonContactLink` | `personID: UUID`, `contactIdentifier: String` |
 
 The field is named `isRemoved`, not `isDeleted`, so it doesn't clash with SwiftData's `PersistentModel.isDeleted`.
 
-**Local working data** (never synced):
+**Local working data:**
 
 | Model | Fields |
 | --- | --- |
 | `GeocodeJob` | `id: UUID`, `placeID: UUID`, `priority: Int` (0 native, 1 imported), `createdAt: Date`, `attempts: Int`, `nextAttemptAt: Date`, `stateRaw: String`, `lastError: String?` |
 | `DistanceJob` | `id: UUID`, `legID: UUID`, `needsHealth: Bool`, `createdAt: Date`, `attempts: Int`, `nextAttemptAt: Date`, `stateRaw: String`, `lastError: String?` |
-| `ImportJob` | `id: UUID`, `fileName: String`, `fileSize: Int`, `startedAt: Date`, `finishedAt: Date?`, `visitsCreated: Int`, `legsCreated: Int`, `skippedOverlap: Int`, `skippedInvalid: Int`, `result: String?` |
+| `ImportJob` | `id: UUID`, `fileName: String`, `fileSize: Int`, `startedAt: Date`, `finishedAt: Date?`, `visitsCreated: Int`, `legsCreated: Int`, `skippedRecent: Int` (elements that end after `rawCoverageStart`), `skippedInvalid: Int`, `result: String?` |
 | `NotificationLog` | `id: UUID`, `kindRaw: String`, `subjectKey: String`, `sentAt: Date` |
 | `WakeLog` | `id: UUID`, `time: Date`, `reason: String`, `durationMs: Int`, `result: String` (kept 30 days) |
 | `MetricDay` | `id: UUID`, `day: Date`, `payload: Data` (MetricKit JSON) |
-| `PipelineState` | `key: String` (unique), `dateValue: Date?`, `intValue: Int?`. Keys: `motionCopiedUntil`, `algorithmVersion`, `rebuildOldestFinishedDay`, `lastRetentionRun`. |
-| `PendingSyncChange` | `id: UUID`, `recordName: String`, `isDelete: Bool`, `createdAt: Date` |
-| `SyncEngineState` | `id: UUID`, `data: Data` (the saved `CKSyncEngine.State.Serialization`; one row) |
+| `PipelineState` | `key: String` (unique), `dateValue: Date?`, `intValue: Int?`. Keys: `motionCopiedUntil`, `rawCoverageStart`, `lastTimelinePass`, `lastRetentionRun`. |
 
 **Indexes:** `startUTC` on `Visit`, `Leg`, `Gap` and the raw models; `googlePlaceID` on `Place`; `key` on `City`; `placeID` on `Visit`; `visitID` on `VisitPerson`.
 
-**Removal, merging and deletion** (all through `StoreWriter`):
+**Corrections** (all through `StoreWriter`; there is no delete in v1):
 
 | Action | Effect |
 | --- | --- |
-| Remove a visit or leg | Sets `isRemoved` on its edit. The row stays as a pinned, removed row. |
-| Merge a visit with the previous or next one | On the surviving visit's edit: start = earlier start, end = later end. Tags on the merged-away visit move to the survivor (new `VisitPerson` rows). The merged-away visit's edit gets `mergedIntoVisitID` and `isRemoved`. |
-| Rename a place, or set it as Home or Work | Sets `name` or `kind` on its `PlaceEdit`. Only one place can be Home and one Work; setting a new one clears the old one. |
+| Change a visit's times | Sets `startUTC` / `endUTC` on its `VisitEdit`. Legs that the new times fully cover are hidden by `EffectiveTimeline`; legs that overlap are clipped for display. |
+| Change a visit's place | Sets `placeID` on its `VisitEdit`. |
+| Merge a visit with the previous or next one | On the surviving visit's edit: start = earlier start, end = later end. Tags on the merged-away visit move to the survivor (new `VisitPerson` rows). The merged-away visit's edit gets `mergedIntoVisitID`. Legs between the two are hidden. |
+| Relabel a leg | Sets `modeRaw` on its `LegEdit` and creates a `DistanceJob`. |
+| Rename a place, or set it as Home or Work | Sets `name` or `kind` on its `PlaceEdit`. Only one place can be Home and one Work; setting a new one writes `kind = other` on the old one's edit. |
 | Merge a place into another | `mergedIntoPlaceID` on its `PlaceEdit`. Its visits show the target place. New visits match the target. |
-| Remove a place | Its `PlaceEdit.isRemoved`, plus `isRemoved` on every visit at that place and on its `PlacePerson` rows. |
-| Remove a person | `Person.isRemoved`, plus `isRemoved` on all their `VisitPerson` and `PlacePerson` rows. |
-| Delete a day or date range | Deletes the raw rows in the range, and sets `isRemoved` on every visit and leg that starts in it, in one save. |
-| Delete everything | Deletes the CloudKit zone (if backup is on), the store, both buffer files, `capture-config.json`, the app's `UserDefaults` and all pending notifications. Keeps only the Keychain device ID, which holds no personal data. |
+| Tag or untag a person | Inserts a `VisitPerson`, or sets `isRemoved` on it. |
+| Mark or unmark a friend's place | Inserts a `PlacePerson`, or sets `isRemoved` on it. |
+| Rename a person | Sets `displayName`. |
 
 **Effective values and change stream.**
 - Screens, statistics, notifications and export read through `EffectiveTimeline`. It joins each computed row with its edit and returns one value per field: the user's if set, otherwise the system's.
-- It leaves out removed and merged-away rows, and resolves place merges.
+- It leaves out merged-away rows and legs hidden by a visit edit, and resolves place merges.
 - After each save, `StoreWriter` publishes `changes: AsyncStream<StoreChange>`, giving the changed time range and model kinds. View models re-query when a change touches what they show.
 - Notification text is computed when it's scheduled, so it can be a few hours behind the screens.
 
 **Settings.**
 - `AppSettings` reads and writes `UserDefaults` (not synced) under these keys:
-  - `backupEnabled`
   - `notify.weeklyRecap`, `notify.newCity`, `notify.friend`
   - `businessNames`
   - `onboardingCompleted`
-- Recording pause, the recorder flag and the sampling policy live in `capture-config.json`, so Capture can read them before the first unlock.
+- Recording pause and the sampling policy live in `capture-config.json`, so Capture can read them before the first unlock.
 - These aren't settings: units come from the device locale, the recap time is fixed at 19:00, and raw retention is fixed at 365 days.
 
-### Sync (opt-in iCloud backup for one phone; the Mac in v1.1)
+### Backup in v1, sync in v1.1
 
-In v1, sync is a backup for one phone at a time. That phone records, computes and edits, and iCloud holds a copy that can be restored to a new phone.
-
-**Setup.**
-- One custom zone, `SolaPath`, in the private database of container `iCloud.<prefix>.solapath`.
-- Each synced model is one record type with the same name. The record name is `<Type>.<uuid>`, for example `Visit.2F1C…`, so a record name tells the engine which model to load.
-- Field names and types match the model: `UUID` and enums as `String`, `Data` as bytes.
-- `ckSystemFields` is used to rebuild each record, so updates carry CloudKit's change tag.
-
-**Tracking changes.**
-- When backup is on, `StoreWriter` inserts a `PendingSyncChange` row in the same save as each change to a synced model. A change is therefore never lost to a crash.
-- After each save, and at startup, `SyncController` adds the pending rows to the engine's state.
-- It deletes them once the engine reports them sent.
-- While backup is off, no rows are written.
-
-**Engine events and errors.**
-
-| Event or error | Action |
-| --- | --- |
-| State update | Save the state to `SyncEngineState`. |
-| Account change: signed out | Stop the engine, keep local data, show "Backup paused: not signed in to iCloud". |
-| Account change: switched account | Stop the engine and keep local data. If the user turns backup on again, the three cases below apply. |
-| Fetched database changes: zone deleted, purged or reset | Turn backup off, keep local data, and say why in Settings. |
-| Fetched record changes | Apply through `StoreWriter` with origin `.remote`, which writes no pending changes. Skip any record that has a local pending change, so local wins. Ignore unknown record types. |
-| Fetched `RecorderClaim` with another device ID | Recorder role lost (see below). |
-| Sent: success | Save the returned system fields; delete the matching `PendingSyncChange`. |
-| Sent: `serverRecordChanged` | Copy local fields onto the server's record and send again (local wins). |
-| Sent: `zoneNotFound` | Recreate the zone and queue every synced row again. |
-| Sent: `unknownItem` | Clear `ckSystemFields` and send as a new record. |
-| Sent: `quotaExceeded` | Pause the engine and show "iCloud storage full". Retry when the user opens Settings. |
-| Network and rate-limit errors | The engine retries. |
-
-**Turning backup on.**
-
-| iCloud copy | Data on this phone | What happens |
-| --- | --- | --- |
-| none | any | Upload everything, and take the recorder role. Settings shows progress (rows sent / rows total). |
-| exists | none | Download everything, and take the recorder role. |
-| exists | exists | Ask once. **"Keep this phone's data"** deletes the iCloud copy, then uploads. **"Keep iCloud's data"** deletes this phone's data, then downloads. The dialog warns in plain words that the other copy will be deleted permanently. There's no merging. |
-
-**Turning backup off.** Stop the engine and keep local data. The user chooses whether to also delete the iCloud copy, which deletes the zone.
-
-**Recorder role.**
-- A `RecorderClaim` record with the fixed name `RecorderClaim.current`, stored in the zone, holds `deviceID` and `claimedAt`.
-- A phone takes the claim when it uploads or downloads as above.
-- The device ID is a UUID created once and stored in the Keychain with `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`. It normally survives a reinstall.
-- When a phone fetches a claim held by another device, it:
-  1. sets `isRecorder = false` in `capture-config.json`, which stops Capture
-  2. deletes its `PendingSyncChange` rows for computed records
-  3. turns backup off and shows "Recording moved to another iPhone"
-
-  Its local data stays.
-- With backup off, the phone is always the recorder.
-- **Known limitation:** a phone that keeps recording while offline after another phone took the claim uploads duplicates when it reconnects. Fencing comes in v1.1.
-
-**Restore.** Raw data isn't backed up, so restored history is never rebuilt and keeps its algorithm version.
+v1 has no sync code (author decision A1).
+- **Device backup:** the store folder is in Application Support and is not marked excluded from backup. `prebuffer.jsonl` and `capture-config.json` are excluded (`isExcludedFromBackup`), because they only matter on the phone that wrote them.
+- **After a restore,** `rawCoverageStart` stays as it was in the backup, so the builder keeps working on the restored raw data. History older than the backup's raw data is untouched.
+- **v1.1** adds the `Sync` module from revision 2 (archived in `docs/designs/archive/sola_path-2026-11-29-round2.md`, section "Sync"), the round-2 sync findings (enable sequence, `zoneNotFound`, the restore trap during onboarding), the Mac app, and the SwiftData migration for the sync-only fields.
 
 ### Google import
 
@@ -666,15 +605,16 @@ If the author's file differs, the adapter is written for that structure instead,
 2. **Picking the file:** the user picks one `.json` file, which the app copies into its own temporary folder before reading. If the user picks a `.zip`, the app asks them to unzip it in the Files app first.
 3. **Reading the file:** the file is memory-mapped. `JSONStreamScanner` walks the top-level object, decodes one `semanticSegments` element at a time, and skips other values (such as `rawSignals`) by tracking brackets. Progress is bytes read over file size.
 4. **Mapping:** a visit element becomes a `Visit`, with source `imported`, `googlePlaceID` set and no place. An activity element becomes a `Leg`. Modes come from the table in `GoogleModeMapping` (see the Detailed Implementation Plan). Times use a fixed-offset time zone from the element's offset.
-5. **No duplicates:** an imported visit or leg is skipped if it overlaps an existing one, native or imported, by more than 50%. That makes re-importing a no-op, and lets a killed import simply start again.
-6. **Places:** import creates no places. `PlaceMatcher` groups imported visits by `googlePlaceID` on the next pipeline pass.
-7. **Home and Work:** if `frequentPlaces` labels Home or Work and none is set, the app suggests it.
-8. **Rules:** imports run only on the recorder, and never trigger notifications.
-9. **Report:** elements read, visits and legs created, rows skipped (overlap, invalid), and places waiting for names.
+5. **Only history before this phone's recording:** elements that end after `rawCoverageStart` are skipped and counted as `skippedRecent`, because this phone recorded that period itself (fix for B1). Before the first raw event exists, `rawCoverageStart` is "now".
+6. **No duplicates:** each imported row's ID is a UUIDv5 of kind, start and end. A re-import upserts the same rows, so it adds nothing, and a killed import simply starts again. Rows the user edited keep their edits, because edits are separate records.
+7. **Places:** import creates no places. `PlaceMatcher` groups imported visits by `googlePlaceID` on the next pipeline pass.
+8. **Home and Work:** if `frequentPlaces` labels Home or Work and none is set, the app suggests it.
+9. **Rules:** imports never trigger notifications.
+10. **Report:** elements read, visits and legs created, rows skipped (recent, invalid), and places waiting for names.
 
 ### Notifications
 
-The planner runs at the end of each pipeline pass on the recorder. It considers native visits that have lasted at least 10 minutes by now. Notifications go out when the app learns about such a visit, which can be late (see the Goals).
+The planner runs at the end of each pipeline pass. It considers native visits that have lasted at least 10 minutes by now. Notifications go out when the app learns about such a visit, which can be late (see the Goals).
 
 **New city / been here before.**
 - **Skipped when:**
@@ -702,7 +642,7 @@ The planner runs at the end of each pipeline pass on the recorder. It considers 
 
   Tapping the notification opens the recap screen, which computes the numbers when it opens.
 
-**Delivery.** Only the recorder delivers notifications. Each kind can be turned off. The texts use plural rules from the strings catalog.
+**Delivery.** Each kind can be turned off. The texts use plural rules from the strings catalog.
 
 ### Statistics
 
@@ -722,14 +662,14 @@ The tab bar has four tabs: Timeline, Places, Stats, Settings.
 | Screen | Purpose |
 | --- | --- |
 | Timeline (day) | Visits, legs and gaps for one day, plus a map. Legs are drawn through their path points; flights are drawn as geodesic lines (`MapPolyline` with `contourStyle: .geodesic`). Pulling down requests a pipeline run. |
-| Visit detail | Rename the place, change times, change place, merge with the previous or next visit, remove. Tag people (contact picker). "Mark as <name>'s place" for a tagged person. |
-| Leg detail | Change mode (leg row → mode, two taps), remove. Shows the distance and how it was measured. |
-| Places | Segments for places, cities, countries and people, with visit counts. Places can be renamed, merged, removed, or set as Home or Work. People can be renamed or removed. |
+| Visit detail | Rename the place, change times, change place, merge with the previous or next visit. Tag and untag people (contact picker). "Mark as <name>'s place" for a tagged person. |
+| Leg detail | Change mode (leg row → mode, two taps). Shows the distance and how it was measured. |
+| Places | Segments for places, cities, countries and people, with visit counts. Places can be renamed, merged, or set as Home or Work. People can be renamed. |
 | Stats and Recap | Totals by range; the recap screen. |
-| Settings | Pause recording, notification switches, business names, iCloud backup (on/off, progress, the "keep which data" choice), Import, Export, Delete (visit and place deletion live on their own screens; here: a day, a date range, everything), Status, and Diagnostics (Debug and TestFlight builds only). |
+| Settings | Pause recording, notification switches, business names, Import, Export, Status, About (privacy text), and Diagnostics (Debug and TestFlight builds only). |
 | Import | Instructions, file picker, progress, report. |
-| Status | Whether recording works and why not, permissions, last wake, today's gaps, backup state, geocode queue size. |
-| Diagnostics | Wake log, MetricKit days, job errors, sync events, import reports, sampling policy picker, raw-trace export with coordinates, and the phase 1 geocoder probe. Debug and TestFlight builds only, detected with `AppTransaction`'s environment. |
+| Status | Whether recording works and why not, permissions, last wake, today's gaps, geocode queue size. |
+| Diagnostics | Wake log, MetricKit days, job errors, import reports, sampling policy picker, raw-trace export with coordinates, the range rebuild, and the phase 1 geocoder probe. Debug and TestFlight builds only, detected with `AppTransaction`'s environment. |
 
 ### Network calls and privacy
 
@@ -739,13 +679,11 @@ This is the complete list of network connections the app makes:
 | --- | --- |
 | Apple Maps: map display, reverse geocoding, points-of-interest search | Always (points of interest only when business names are on) |
 | Apple Maps routing (`MKDirections`) | Only if phase 4 adds it |
-| CloudKit private database | When backup is on |
-| Apple Push Notification service (silent pushes for `CKSyncEngine`) | When backup is on |
 
 HealthKit, CoreMotion and MetricKit stay on the device. There is no analytics or crash-reporting service and no server.
 
 **App Store.**
-- The target privacy label is "Data Not Collected": data in the user's own iCloud private database isn't collected by the developer **(verify against Apple's current guidance)**.
+- The target privacy label is "Data Not Collected": nothing leaves the phone except requests to Apple Maps, which Apple handles under its own privacy policy.
 - `PrivacyInfo.xcprivacy` declares no tracking and the required-reason codes for file timestamps (C617.1) and `UserDefaults` (CA92.1).
 - The App Review notes explain why the app needs "Always" location.
 
@@ -756,7 +694,7 @@ HealthKit, CoreMotion and MetricKit stay on the device. There is no analytics or
 
 ### Testing approach
 
-- **Unit tests** cover `Domain`, `Store`, `Sync` (with a fake engine behind `SyncEngineProtocol`), `Capture` (the buffer and the motion copier, with fakes), `Timeline`, `Enrichment`, `Import` (synthetic fixtures), `Stats`, `Notifications` and `Pipeline`.
+- **Unit tests** cover `Domain`, `Store`, `Capture` (the buffer and the motion copier, with fakes), `Timeline`, `Enrichment`, `Import` (synthetic fixtures), `Stats`, `Notifications` and `Pipeline`.
 - **`PathReplay`** replays raw traces against expected timelines; the formats are in `Fixtures/Replay/README.md`. A run fails when any measure is worse than the baseline stored with the fixture. The measures are visits found, timing error, mode matches and distance error.
 - **Fixture data:** only synthetic traces are committed. Real traces from the recorder test stay in `Fixtures/Private/`, which git ignores.
 - **Ground truth:** about 30 trips (walks and drives) the author notes during phase 0, with times, modes and distances measured on a map.
@@ -904,45 +842,39 @@ Each rejection states the cost it accepts. Small internal choices are in the tab
 
 **Battery**
 *   **Target:** an average of 3% or less over any 7 days, and no day above 5% (see Goals).
-*   **Wake passes** stop after 10 seconds of wall-clock time. Heavy work (rebuild, import naming backlog, retention) runs in a `BGProcessingTask` with `requiresExternalPower = true`.
-*   **Sync** writes only changed rows, because `syncHash` skips unchanged upserts.
-*   **Milestone C** includes a second battery check with backup on.
+*   **Wake passes** stop after 10 seconds of wall-clock time. Every stage in a wake pass shares that one budget. Heavy work (import naming backlog, retention) runs in a `BGProcessingTask` with `requiresExternalPower = true`.
+*   **Measurement:** see Goals (share × total drain).
 
 **Storage**
 *   **Raw data:** estimated per day as a few hundred location samples, up to a few thousand motion rows, and some tens of pedometer intervals. That's under 1 MB per day, or about 300 MB over 365 days in the worst case. The estimate is checked against real phase 0 data.
-*   **Computed and edit data:** for 10 years of history, estimated at under 100 MB locally and in iCloud.
+*   **Computed and edit data:** for 10 years of history, estimated at under 100 MB.
+*   **Device backup:** raw data is part of the device backup, about 300 MB at most.
 
 **Rollout and rollback**
-*   **CloudKit schema.** Fields and record types can be added after the production deploy. Renaming, removing or retyping them isn't possible. The deploy therefore has to get right:
-    *   record type names
-    *   the `<Type>.<uuid>` record names
-    *   edits and tags as separate records
-    *   `isRemoved`
-    *   the type of every field
-
-    The production deploy happens only after phase 8's gate passes.
-*   **SwiftData schema.** `SchemaV1` is frozen at the first TestFlight build of milestone A. Before that, phase 0 stores are exported and wiped when the schema changes.
-*   **Algorithm changes.** Raising `algorithmVersion` starts the day-by-day rebuild in the processing task.
+*   **SwiftData schema.** `SchemaV1` is frozen at the first App Store release. Until then, TestFlight builds may change the schema; a build that does says so in its TestFlight notes, and the store is exported and wiped.
+*   **Algorithm changes.** See "Algorithm changes" under the Timeline builder.
 
 --------------------------------------------------------------------------------
 
 ## Additional Resources
 
 *   [`concepts_brief.md`](../../concepts_brief.md): the brainstorm this design came from.
-*   [`review/round-1/consolidated_review_report.md`](../../review/round-1/consolidated_review_report.md): review round 1 findings and the decisions taken on them.
+*   [`review/round-1/consolidated_review_report.md`](../../review/round-1/consolidated_review_report.md) and [`review/round-2/consolidated_review_report.md`](../../review/round-2/consolidated_review_report.md): review findings and the decisions taken on them.
+*   [`../sola-common/`](../../../sola-common/): decisions shared by the Sola apps.
 *   Apple Developer Forums on SwiftData and Core Data CloudKit sync deleting local data ([forum 761189](https://developer.apple.com/forums/thread/761189), [forum 811294](https://developer.apple.com/forums/thread/811294)), and on SwiftData conflicts ([forum 751480](https://developer.apple.com/forums/thread/751480)).
 *   [`MKReverseGeocodingRequest`](https://developer.apple.com/documentation/mapkit/mkreversegeocodingrequest) (local copy: `docs/context/apple_mkreversegeocodingrequest.md`); throttling reported in [forum 795522](https://developer.apple.com/forums/thread/795522).
 *   [CKSyncEngine questions and answers](https://christianselig.com/2026/01/cksyncengine/) (community write-up).
-*   [What's inside your Google Timeline export](https://dawarich.app/blog/whats-inside-your-google-timeline-export/) (community write-up; local copy in `docs/context/`).
+*   [What's inside your Google Timeline export](https://dawarich.app/blog/whats-inside-your-google-timeline-export/) (community write-up).
 
 ## Future Improvements
 
-*   **Mac app (v1.1).** The same SwiftUI project with Capture left out. It never takes the recorder role, and reads and edits through sync.
+*   **CloudKit backup and the Mac app (v1.1).** The `Sync` module from revision 2 with the round-2 sync fixes. The Mac never records; it reads and edits through sync.
+*   **Delete actions.** Removing a visit, leg, place, person, day or range, as tombstones that clear coordinates (round-2 decision A4 option a), when the author wants them.
+*   **Automatic rebuild after an algorithm change** (A3).
 *   **Editing from a second device (v1.1).** New fields:
     *   per-field timestamps on edit, person and tag records, with field-by-field merging (removal wins for people and tags)
     *   a claim number on computed records, so a reconnecting old phone can't upload duplicates
     *   an edit-race sync test
-*   **Raw data backup.** One compressed record per closed day, so a restored phone can reprocess its history. Adds about 10–50 MB of iCloud storage per year.
 *   **Encrypted pre-unlock buffer.** Lines encrypted with a public key whose private key is in the Keychain.
 *   **Splitting a visit, automatic friend-place suggestions, places where nothing is recorded, city merging.**
 *   **Photos and notes on visits.** New `VisitAttachment` and `VisitNote` records that point at visit IDs.
@@ -955,245 +887,120 @@ Each rejection states the cost it accepts. Small internal choices are in the tab
 
 ## Detailed Implementation Plan
 
-The repo starts empty, so every file below is new (Create). Paths are relative to the repo root. `<prefix>` is the bundle ID prefix, which must be chosen before phase 0. Each file entry says what the file does and points to the Technical Plan section that holds its rules. Rules and constants aren't repeated here.
+Paths are relative to the repo root. The bundle ID prefix is `eu.fiddlehead.sola`, set in `Config/Config.xcconfig` and overridable in `../sola-local.xcconfig`, like the other Sola apps. Each file entry says what the file does and points to the Technical Plan section that holds its rules. Rules and constants aren't repeated here.
 
 ### Milestones and phases
 
-Each phase has a pass/fail gate. A failed gate stops the plan until the design is updated.
+Each phase has a pass/fail gate. Gates that need days of recording on the author's iPhone run while the build continues; a failed gate stops the release, not the coding.
 
 | Phase | Content | Gate |
 | --- | --- | --- |
-| **Prerequisite** | Choose `<prefix>` and the CloudKit container name. | Written into the README. |
-| **Milestone A: first build for the author (TestFlight)** | | |
-| 0 | Project and package setup; `Domain`; `Store` raw models, `PipelineState`, `WakeLog`, `MetricDay`; `Capture`; `Pipeline` with buffer drain and wake logging; basic `OnboardingFlow`; Status and Diagnostics with raw-trace export. The **recorder test** runs for 14 days on the author's iPhone: 7 days with `none`, 7 with `driving`. The author keeps a visit diary and notes about 30 ground-truth trips. | App records for 14 days without crashing. Daily battery from Settings → Battery is ≤ 3% average with `none`. `driving` cost recorded. Whether `driving` keeps running when started from a background wake is recorded. Results in `docs/Spikes.md`. |
-| 1 | Geocoder probe in Diagnostics (50 coordinates from the phase 0 traces); author's Google export checked. | City, region and country code fields identified under `en_US_POSIX`. Throttle rate measured. Business-name results reviewed. Export structure written to `docs/GoogleExportFormats.md`. |
-| 2 | Complete `SchemaV1`, `StoreWriter`, `EffectiveTimeline`, settings, export, delete. Phase 0 stores are exported, then wiped. | Store, Domain and export tests pass. |
-| 3 | `Timeline` and `PathReplay`, run on the phase 0 traces against the diary. | ≥ 90% of stays of 10 minutes or more found; ≥ 80% of found visits within 10 minutes for both start and end. If not, add a motion-based stay detector and repeat. |
-| 4 | `Enrichment`: place matching, job queue, geocoding, distances. | Walking within 10% and vehicle legs over 2 km within 10% on the ground-truth trips. Picks the sampling policy: `none` if it meets the goal, otherwise `driving` if its phase 0 cost fits the budget, otherwise add Apple routing. The unused policy is deleted. |
-| 5 | Timeline, detail, editing, places and settings screens. | CUJ 2 and CUJ 3 pass on the device. |
-| 6 | `Import` for the confirmed structure. | CUJ 4 passes with the author's file. |
-| | **Milestone A TestFlight build.** `SchemaV1` is frozen here. | |
+| **Milestone A: first build for the author** | | |
+| 0 | Project, package, `Domain`, raw models, `Capture`, `Pipeline` with buffer drain and wake logging, onboarding, Status and Diagnostics with raw-trace export. **Recorder test:** 14 days on the author's iPhone, 7 with `none` and 7 with `driving`, with a visit diary and about 30 ground-truth trips. | Pass: no crash in 14 days, battery ≤ 3% of a full charge per day on average with `none` (measured as in Goals). Recorded: the `driving` cost and whether `driving` keeps running when started from a background wake. Results in `docs/Spikes.md`. |
+| 1 | Geocoder probe in Diagnostics (50 coordinates from the phase 0 traces); the author's Google export checked. | Pass: `cityWithContext`, `region` and `shortAddress` filled for ≥ 45 of 50 coordinates; throttle rate measured; export structure written to `docs/GoogleExportFormats.md`. |
+| 2 | Complete `SchemaV1`, `StoreWriter`, `EffectiveTimeline`, settings, export. | Pass: `swift test` green for Domain and Store. |
+| 3 | `Timeline` and `PathReplay`, run on the phase 0 traces against the diary. | Pass: ≥ 90% of stays of 10 minutes or more found; ≥ 80% of found visits within 10 minutes at both ends. Fail: add a motion-based stay detector and repeat. |
+| 4 | `Enrichment`: place matching, job queue, geocoding, distances. | Pass: walking within 10% and vehicle legs over 2 km within 10% on the ground-truth trips. Picks the sampling policy: `none` if it meets the goal, otherwise `driving` if its phase 0 cost fits the budget, otherwise add Apple routing. |
+| 5 | Timeline, detail, editing, places and settings screens. | Pass: CUJ 2 and CUJ 3 on the device. |
+| 6 | `Import` for the confirmed structure. | Pass: CUJ 4 with the author's file. |
 | **Milestone B** | | |
-| 7 | People, friend places, `Stats`, `Notifications`. | CUJ 5, 6 and 7 pass. Statistics for "all time" open in under 1 second, or a cache is added. |
-| **Milestone C** | | |
-| 8 | `Sync` and the recorder role. | CUJ 8 and the `docs/DeviceTests.md` checklist pass. Battery with backup on is ≤ 3% average over 7 days. Then the CloudKit schema is deployed to production. |
-| **Milestone D: App Store** | | |
-| 9 | Onboarding copy, App Review notes, privacy label, screenshots, store text. | CUJ 1 and CUJ 9 pass. App submitted. |
+| 7 | People, friend places, `Stats`, `Notifications`. | Pass: CUJ 5, 6 and 7; "all time" statistics open in under 1 second, or a cache is added. |
+| | **First TestFlight upload (A + B), internal testing only.** | |
+| **Milestone C: App Store** | | |
+| 8 | Onboarding copy, App Review notes, privacy label, screenshots, store text, support and privacy pages. | Pass: CUJ 1, 8 and 9; `docs/DeviceTests.md` checklist. App submitted. |
 
 ### Target Files to Create/Modify
 
-#### Project, documentation and configuration
+The repo started with documents only, so every file below is new (Create) unless marked Modify.
+
+#### Project, configuration and tooling
 
 | # | File | What it is |
 | --- | --- | --- |
-| 1 | `SolaPath.xcodeproj` | Created from Xcode's iOS App template. One target, `SolaPath`, with iOS 27 deployment, Swift 6 language mode and strict concurrency. Capabilities: Background Modes, HealthKit, Push Notifications from phase 0; iCloud (CloudKit) added in phase 8. Links the local package. |
-| 2 | `README.md` | Build steps, module map (from "Code layout"), `<prefix>`, how to run `PathReplay` and the tests. |
-| 3 | `.gitignore` | Xcode user data, `DerivedData`, `.build`, `Fixtures/Private/`. |
-| 4 | `.swift-format` | Formatter configuration: 4-space indent, 120-column lines. |
-| 5 | `docs/Spikes.md` | Results and decisions from phases 0, 1, 3 and 4: battery per policy, `driving` background behaviour, geocoder fields and rate, business names, visit accuracy, distance accuracy, the chosen policy. |
-| 6 | `docs/GoogleExportFormats.md` | The confirmed export structure, from a redacted sample. |
-| 7 | `docs/DeviceTests.md` | Manual checklist with expected results: force-quit, reboot before first unlock, permission downgrade, approximate location, airplane mode abroad, iCloud sign-out, account switch, backup off and on, "keep which data" (both choices), handover with the old phone online, reinstall keeps the device ID, delete everything. |
-| 8 | `Fixtures/Replay/README.md` | Formats for raw traces (the Diagnostics raw-trace export: JSON arrays of each raw model) and expected timelines (visits and legs with times, modes, distances, plus a stored baseline). |
-| 9 | `Fixtures/Replay/*.json` | Synthetic traces and expected timelines only. |
-
-#### App target `SolaPath/`
-
-| # | File | What it is |
-| --- | --- | --- |
-| 10 | `SolaPath/SolaPathApp.swift` | App entry. Shows `OnboardingFlow` until `onboardingCompleted`, then the four tabs. Routes a tap on the `weekly-recap` notification to `WeeklyRecapView`. |
-| 11 | `SolaPath/AppDelegate.swift` | Runs the startup order in "Capture". Acts as the `UNUserNotificationCenterDelegate` (routing; shows the banner in the foreground) and receives remote notifications for `CKSyncEngine`. |
-| 12 | `SolaPath/AppEnvironment.swift` | Creates every concrete type and injects it as its service protocol ("Wiring rule"). Builds the external pipeline stages. Forwards `CaptureEvent`s and import completion to `PipelineTriggering`. Provides `ProtectedDataSignal` from `UIApplication`. Uses the always-recorder stub until milestone C. |
-| 13 | `SolaPath/Info.plist` | `NSLocationWhenInUseUsageDescription`, `NSLocationAlwaysAndWhenInUseUsageDescription`, `NSMotionUsageDescription`, `NSHealthShareUsageDescription`; `UIBackgroundModes`: `location`, `fetch`, `processing`, `remote-notification`; `BGTaskSchedulerPermittedIdentifiers`: `<prefix>.solapath.refresh`, `<prefix>.solapath.processing`. |
-| 14 | `SolaPath/SolaPath.entitlements` | HealthKit; `aps-environment` (`development` for Debug, `production` for Release); the iCloud container `iCloud.<prefix>.solapath` with CloudKit from phase 8. |
-| 15 | `SolaPath/PrivacyInfo.xcprivacy` | No tracking, no collected data types; required-reason codes C617.1 and CA92.1. |
-| 16 | `SolaPath/Assets.xcassets` | App icon only. Colours come from `SolaKit`. |
-| 17 | `SolaPath.xctestplan` | Runs all package test targets on the iOS Simulator. |
+| 1 | `SolaPath.xcodeproj/project.pbxproj` | One app target, `SolaPath`, iOS 27, Swift 6 language mode. `SolaPath/` is a synchronized folder; `Config/` is a plain group. Links the `SolaPathKit` library product from the local package. Based on the Sola Tracker project. |
+| 2 | `Config/Config.xcconfig` | `BUNDLE_ID_PREFIX = eu.fiddlehead.sola`, `SOLA_TEAM`, `DEVELOPMENT_TEAM`, includes `../../sola-local.xcconfig` if it exists. Bundle ID `$(BUNDLE_ID_PREFIX).path`. |
+| 3 | `Config/SolaPath-Info.plist` | `UIBackgroundModes`: `location`, `fetch`, `processing`. `BGTaskSchedulerPermittedIdentifiers`: `$(BUNDLE_ID_PREFIX).path.refresh`, `$(BUNDLE_ID_PREFIX).path.processing`. `ITSAppUsesNonExemptEncryption = NO`. Usage descriptions come from `INFOPLIST_KEY_*` build settings and `InfoPlist.strings`. |
+| 4 | `Config/SolaPath.entitlements` | HealthKit only. No iCloud and no push in v1. |
+| 5 | `SolaPath/SolaPathApp.swift` | App entry. Shows `OnboardingFlow` until `onboardingCompleted`, then the four tabs. Routes a tap on the `weekly-recap` notification to `WeeklyRecapView`. |
+| 6 | `SolaPath/AppDelegate.swift` | Runs the startup order in "Capture"; `UNUserNotificationCenterDelegate`. |
+| 7 | `SolaPath/AppEnvironment.swift` | Creates every concrete type and injects it as its service protocol ("Wiring rule"). Forwards `CaptureEvent`s and import completion to `PipelineTriggering`. Provides `ProtectedDataSignal`. Seeds demo data in DEBUG when launched with `-demoData`. |
+| 8 | `SolaPath/Assets.xcassets` | App icon (from `tools/make_icon.py`) and accent colour. |
+| 9 | `SolaPath/PrivacyInfo.xcprivacy` | No tracking, no collected data types; required-reason codes C617.1 (file timestamps) and CA92.1 (`UserDefaults`). |
+| 10 | `SolaPath/{en,de}.lproj/InfoPlist.strings` | Permission texts in English and German. |
+| 11 | `build.sh` | As in Sola Tracker: `--sim` compile check, device build and install, `--no-install`, `--install-only`. |
+| 12 | `fastlane/Appfile`, `fastlane/Fastfile` | Lanes `status`, `metadata` (as in Sola Tracker) and `beta`: archive with cloud signing through the App Store Connect API key, upload to TestFlight, no external testers. API key from `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_PATH`. |
+| 13 | `appstore/metadata.md`, `appstore/metadata/{de-DE,en-US}/*.txt`, `appstore/metadata/review_information/*.txt` | Store texts in fastlane format, review notes explaining "Always" location. |
+| 14 | `tools/make_icon.py` | Renders the 1024 px app icon. |
+| 15 | `README.md` (Modify) | Build steps, module map, tests, `PathReplay`, release steps. |
+| 16 | `.gitignore` (Modify) | Adds `Fixtures/Private/`, `fastlane/report.xml`, `*.ipa`, `*.dSYM.zip`. |
+| 17 | `docs/Spikes.md`, `docs/GoogleExportFormats.md`, `docs/DeviceTests.md`, `docs/STATUS.md` | Phase results, the confirmed export structure, the device checklist, and the build log. |
+| 18 | `~/git/build-sola-apps.sh` (Modify, outside the repo) | Adds `path` to the list of apps. |
 
 #### Package `SolaPathKit/`
 
 | # | File | What it is |
 | --- | --- | --- |
-| 18 | `SolaPathKit/Package.swift` | Tools version: the first that defines `.iOS(.v27)` **(verify with Xcode 27)**. Platforms `.iOS(.v27)`, `.macOS(.v27)`. `defaultLocalization: "en"`. Targets and dependencies exactly as in "Code layout". Product `.executable(name: "path-replay", targets: ["PathReplay"])`. Test targets for Domain, Store, Sync, Capture, Timeline, Enrichment, Import, Stats, Notifications, Pipeline. Swift 6 language mode. No external dependencies. |
+| 19 | `SolaPathKit/Package.swift` | Tools version 6.2. Platforms `.iOS(.v27)`, `.macOS(.v27)`. `defaultLocalization: "en"`. Targets and dependencies exactly as in "Code layout" (no `Sync`). Products: `.library(name: "SolaPathKit", targets: [Domain, Store, Capture, Timeline, Enrichment, Import, Stats, Notifications, Pipeline, SolaKit, SolaPathUI])` and `.executable(name: "path-replay", targets: ["PathReplay"])`. Test targets for Domain, Store, Timeline, Enrichment, Import, Stats, Notifications, Pipeline. |
+| 20 | `Sources/Domain/Identifiers.swift` | `UUID.v5(namespace:name:)` with CryptoKit `Insecure.SHA1` and the fixed namespace `6F1C2A6E-5B0D-4E8A-9C5E-50A1A7A0C0DE`. |
+| 21 | `Sources/Domain/Enums.swift` | Every enum from "Data model", with `init(raw:)` that falls back to `.unknown` where present. |
+| 22 | `Sources/Domain/Values.swift` | `TimeRange`, `Coordinate` (great-circle distance), `overlapRatio`, polyline encoding. |
+| 23 | `Sources/Domain/Providers.swift` | `ReverseGeocoder`, `PlaceNameProvider`, `HealthDistanceProvider`, `PedometerProvider`, `Clock`, `GeocodeError` (`.throttled`, `.network`, `.other`). |
+| 24 | `Sources/Domain/ServiceProtocols.swift` | `PipelineTriggering`, `PipelineStage`, `ImportControlling`, `PermissionRequesting`, `StatusProviding`, `DiagnosticsProviding`, `ProtectedDataSignal`, with their value types. |
+| 25 | `Sources/Store/SchemaV1.swift` | Every model in "Data model". |
+| 26 | `Sources/Store/StoreContainer.swift` | Protected store folder in Application Support, sentinel check, lazy open. |
+| 27 | `Sources/Store/StoreWriter.swift` | A `ModelActor`, the only write path: upserts from the timeline stage and import, every action in "Corrections", jobs, state, logs. Publishes `changes`. |
+| 28 | `Sources/Store/EffectiveTimeline.swift` | Read layer with effective values. |
+| 29 | `Sources/Store/AppSettings.swift` | `UserDefaults` keys and `capture-config.json`. |
+| 30 | `Sources/Store/Retention.swift` | Deletes raw rows older than 365 days and `WakeLog` rows older than 30 days. |
+| 31 | `Sources/Store/ExportService.swift` | JSON and GPX export. |
+| 32 | `Sources/Capture/LocationCapture.swift` | iOS only. Location manager, `CLServiceSession`, monitoring by pause state, wake handling, `events` stream, location permission. |
+| 33 | `Sources/Capture/MotionHistoryCopier.swift` | iOS only. Motion history and pedometer copy from the watermark. |
+| 34 | `Sources/Capture/TripSampler.swift` | iOS only. `none` and `driving`. |
+| 35 | `Sources/Capture/PreUnlockBuffer.swift` | The buffer file and the drain stage (shared, so it is testable on macOS). |
+| 36 | `Sources/Timeline/TimelineTypes.swift`, `TimelineConfig.swift`, `TimelineBuilder.swift`, `VisitDetector.swift`, `LegSegmenter.swift`, `GapDetector.swift`, `IdentityMatcher.swift` | "Timeline builder". |
+| 37 | `Sources/Enrichment/PlaceMatcher.swift`, `JobQueue.swift`, `RateLimiter.swift`, `DistanceCalculator.swift`, `CityKey.swift` | "Places, cities and enrichment". |
+| 38 | `Sources/Enrichment/MapKitProviders.swift`, `HealthKitDistance.swift`, `NetworkMonitor.swift` | Apple framework adapters, guarded by `canImport`. |
+| 39 | `Sources/Import/ImportService.swift`, `JSONStreamScanner.swift`, `TimelineExportAdapter.swift`, `GoogleModeMapping.swift` | "Google import". |
+| 40 | `Sources/Stats/StatsQueries.swift` | "Statistics". |
+| 41 | `Sources/Notifications/NotificationPlanner.swift`, `CityStayCounter.swift`, `NotificationScheduler.swift` | "Notifications". |
+| 42 | `Sources/Pipeline/PipelineRunner.swift`, `TimelineStage.swift`, `EnrichmentStage.swift`, `NotificationStage.swift`, `BackgroundTasks.swift`, `Diagnostics.swift` | The stage runner and its stages, background tasks, MetricKit, status and diagnostics. Every stage in a wake pass shares the 10-second budget. |
+| 43 | `Sources/SolaKit/DesignTokens.swift`, `PermissionExplainerView.swift`, `Log.swift`, `Localized.swift` | Shared look, permission explainer, logging, and `tr(_:)` which looks strings up in the module bundle. |
+| 44 | `Sources/SolaPathUI/**` | Onboarding, Timeline (day list and map), Visit and Leg detail, People (contact picker), Places, Stats and Recap, Import, Settings, Status, Diagnostics. |
+| 45 | `Sources/*/Resources/{en,de}.lproj/Localizable.strings(dict)` | UI and notification texts, English and German, with plural rules. |
+| 46 | `Sources/TestSupport/Fakes.swift` | Fakes for every provider and service protocol and a controllable clock. |
+| 47 | `Sources/PathReplay/main.swift` | `path-replay <trace.json> --expected <expected.json>` or `--all <dir>`. |
+| 48 | `Tests/**` | One test target per module listed in file 19, covering the rules named in "Testing approach", plus: B1 (restored and imported rows outside the window are never deleted; late raw rows widen the window), B3 (network and throttle errors don't use up attempts), import IDs are stable across re-imports. |
+| 49 | `Fixtures/Replay/README.md`, `Fixtures/Replay/*.json` | Synthetic traces and expected timelines. |
 
-#### `Domain`
-
-| # | File | What it is |
-| --- | --- | --- |
-| 19 | `Sources/Domain/Identifiers.swift` | Typed ID wrappers (`VisitID`, `LegID`, `PlaceID`, `CityID`, `PersonID`, `DeviceID`). `UUID.v5(namespace:name:)` using CryptoKit `Insecure.SHA1`, with a fixed namespace UUID. |
-| 20 | `Sources/Domain/Enums.swift` | Every enum from "Data model", with display names and `init(raw:)` that falls back to `.unknown` where present. |
-| 21 | `Sources/Domain/Values.swift` | `TimeRange`, `Coordinate` (with great-circle distance), the `overlapRatio(_:_:)` function ("Timeline builder", step 6), polyline encoding and decoding. |
-| 22 | `Sources/Domain/Pinning.swift` | `effective(system:user:)` and `isPinned(...)`, the rules from "Timeline builder" and "Effective values". |
-| 23 | `Sources/Domain/Providers.swift` | `ReverseGeocoder` (`func geocode(_: Coordinate, locale: Locale) async throws(GeocodeError) -> GeocodeResult`, where `GeocodeError` is `.throttled`, `.network` or `.other(String)` and `GeocodeResult` holds an address, city, region, country code, or a `.noResult` flag), `PlaceNameProvider` (`func nearestPOI(_: Coordinate, radius: Double) async throws(GeocodeError) -> POIResult?`), `HealthDistanceProvider` (`func distance(_: TimeRange, kind: HealthDistanceKind) async -> Double?`, where kind is `walkingRunning` or `cycling`; `nil` means no samples), `Clock`. |
-| 24 | `Sources/Domain/ServiceProtocols.swift` | The service protocols in "Wiring rule", with their value types (`RunReason`, `ImportProgress`, `ImportReport`, `PermissionKind`, `PermissionState`, `RecordingStatus`, `BackupState`, `BackupChoice`). |
-
-#### `Store`
-
-| # | File | What it is |
-| --- | --- | --- |
-| 25 | `Sources/Store/SchemaV1.swift` | Every model in "Data model", with fields, indexes and the local-only `ckSystemFields` and `syncHash`. |
-| 26 | `Sources/Store/MigrationPlan.swift` | `SchemaMigrationPlan` with `SchemaV1` only. |
-| 27 | `Sources/Store/StoreContainer.swift` | Opens the container lazily: protected folder, sentinel file check, retry on `ProtectedDataSignal` ("Before the first unlock", NFR). |
-| 28 | `Sources/Store/StoreWriter.swift` | A `ModelActor`, and the only write path. Upserts computed rows (skipping unchanged `syncHash`). Implements every action in the "Removal, merging and deletion" table, plus `relabelLeg` (which creates a `DistanceJob`), `tag`, `untag`, `markFriendPlace`. Writes `PendingSyncChange` rows when backup is on. Applies remote changes with origin `.remote`. Publishes `changes`. |
-| 29 | `Sources/Store/EffectiveTimeline.swift` | Read layer. Returns `TimelineItem` values (visit, leg or gap) with effective fields for a time range, and lookups for places, cities and people. |
-| 30 | `Sources/Store/AppSettings.swift` | The `UserDefaults` keys and `capture-config.json` from "Settings". |
-| 31 | `Sources/Store/Retention.swift` | Deletes raw rows older than 365 days and `WakeLog` rows older than 30 days. Runs once a day in the processing task. |
-| 32 | `Sources/Store/ExportService.swift` | The JSON and GPX export from "Network calls and privacy". |
-
-#### `Sync`
-
-| # | File | What it is |
-| --- | --- | --- |
-| 33 | `Sources/Sync/SyncEngineProtocol.swift` | A protocol over the parts of `CKSyncEngine` the app uses, so tests can use a fake. |
-| 34 | `Sources/Sync/SyncController.swift` | Implements `BackupControlling`, the three-case enable, disable, delete everything, and every row of the "Engine events and errors" table. Provides the sync hand-off `PipelineStage`, which adds pending rows to the engine. |
-| 35 | `Sources/Sync/RecordMapping.swift` | Model ↔ `CKRecord` for each synced model: `<Type>.<uuid>` names, system fields, field types. Unknown record types and fields are ignored. |
-| 36 | `Sources/Sync/RecorderRole.swift` | Implements `RecorderRoleProviding`. Reads and writes `RecorderClaim.current`, handles the Keychain device ID, and runs the role-loss steps from "Recorder role". |
-
-#### `Capture` (iOS only)
+#### Website (outside the repo, committed locally in `~/git/fiddlehead.eu`)
 
 | # | File | What it is |
 | --- | --- | --- |
-| 37 | `Sources/Capture/LocationCapture.swift` | The location manager, `CLServiceSession`, monitoring start and stop by role and pause, wake handling with `beginBackgroundTask`, the `events` stream, and the location part of `PermissionRequesting` ("Capture"). |
-| 38 | `Sources/Capture/MotionHistoryCopier.swift` | Copies motion history and per-interval pedometer data from the watermark; maps activity flags; provides the motion permission request. |
-| 39 | `Sources/Capture/TripSampler.swift` | The `none` and `driving` behaviour ("Trip sampling policy"). |
-| 40 | `Sources/Capture/PreUnlockBuffer.swift` | The buffer file and its drain steps; provides the `drainBuffer` `PipelineStage`. |
-
-#### `Timeline`
-
-| # | File | What it is |
-| --- | --- | --- |
-| 41 | `Sources/Timeline/TimelineTypes.swift` | `TimelineInput` (window, samples, visit events, motion, status events, existing visits and legs as snapshots with `id`, `range`, `centre`, `fromVisitID`/`toVisitID` for legs, `isPinned`, `isRemoved`) and `TimelineOutput` (visit, leg and gap drafts to upsert; IDs to delete). |
-| 42 | `Sources/Timeline/TimelineConfig.swift` | `algorithmVersion` and every starting value in "Timeline builder". The only place these numbers live. |
-| 43 | `Sources/Timeline/TimelineBuilder.swift` | `build(_:) -> TimelineOutput`. Runs the four helpers below in order. |
-| 44 | `Sources/Timeline/VisitDetector.swift` | Step 1. |
-| 45 | `Sources/Timeline/LegSegmenter.swift` | Steps 2–3. |
-| 46 | `Sources/Timeline/GapDetector.swift` | Step 4. |
-| 47 | `Sources/Timeline/IdentityMatcher.swift` | Steps 5–7. |
-
-#### `Enrichment`
-
-| # | File | What it is |
-| --- | --- | --- |
-| 48 | `Sources/Enrichment/PlaceMatcher.swift` | "Matching visits to places". |
-| 49 | `Sources/Enrichment/JobQueue.swift` | "Job queue": order, retries, terminal states, HealthKit wait, time budget. |
-| 50 | `Sources/Enrichment/RateLimiter.swift` | One shared limiter, as specified in "Job queue". Every MapKit call goes through it. |
-| 51 | `Sources/Enrichment/MapKitProviders.swift` | `MapKitGeocoder` (`MKReverseGeocodingRequest` with `preferredLocale`; `MKError.loadingThrottled` → `.throttled`) and `MapKitPlaceNames` (`MKLocalPointsOfInterestRequest`, 50 m). Both are guarded by `canImport(MapKit)`. |
-| 52 | `Sources/Enrichment/HealthKitDistance.swift` | `HealthDistanceProvider` using an `HKStatisticsQuery` (cumulative sum) per leg, and the Health permission request. HealthKit doesn't reveal whether read access was denied, so "no samples" and "denied" both return `nil`. |
-| 53 | `Sources/Enrichment/DistanceCalculator.swift` | "Distance per leg". |
-| 54 | `Sources/Enrichment/CityKey.swift` | "City keys". |
-| 55 | `Sources/Enrichment/MapKitRouter.swift` | **Conditional:** created only if the phase 4 gate requires routing. |
-
-#### `Import`
-
-| # | File | What it is |
-| --- | --- | --- |
-| 56 | `Sources/Import/ImportService.swift` | Implements `ImportControlling`; recorder-only; copies the file in; runs the scanner and adapter; applies the overlap rule; writes through `StoreWriter`; publishes progress and completion; builds the report ("Google import"). |
-| 57 | `Sources/Import/JSONStreamScanner.swift` | Walks a memory-mapped file by key path (for example `semanticSegments`), returns each element's bytes, and skips other values. It tracks nesting depth and string escapes. |
-| 58 | `Sources/Import/TimelineExportAdapter.swift` | Decodes one element of the confirmed structure into an imported visit or leg; parses the degree-sign coordinate strings; reads `frequentPlaces` labels. |
-| 59 | `Sources/Import/GoogleModeMapping.swift` | Upper-cased lookup: `WALKING`→walk; `RUNNING`→run; `CYCLING`→cycle; `IN_PASSENGER_VEHICLE`, `IN_VEHICLE`, `IN_ROAD_VEHICLE`, `IN_TAXI`, `MOTORCYCLING`→automotive; `IN_BUS`→bus; `IN_RAIL_VEHICLE`, `IN_TRAIN`→train; `IN_SUBWAY`→subway; `IN_TRAM`→tram; `IN_FERRY`→ferry; `FLYING`→flight; `STILL`, `UNKNOWN_ACTIVITY_TYPE`→unknown; anything else→other. Phase 1 adds any type found in the author's file. |
-
-#### `Stats`
-
-| # | File | What it is |
-| --- | --- | --- |
-| 60 | `Sources/Stats/StatsQueries.swift` | "Statistics": range totals, distinct counts, most visited, recap numbers. Each visit belongs to the local day (in its own time zone) on which it starts. Each leg's distance belongs to the local day on which it starts. |
-
-#### `Notifications`
-
-| # | File | What it is |
-| --- | --- | --- |
-| 61 | `Sources/Notifications/NotificationPlanner.swift` | The rules in "Notifications". A pure function from inputs (changed visits, home city, friend places, the log, settings, whether import naming is pending, now) to notifications to send plus the recap request. |
-| 62 | `Sources/Notifications/CityStayCounter.swift` | City stays and earlier-stay counts. |
-| 63 | `Sources/Notifications/NotificationScheduler.swift` | `UNUserNotificationCenter` adapter. Delivery is recorder-only. Replaces or removes `weekly-recap`. Writes `NotificationLog`. Handles the notification permission request. |
-| 64 | `Sources/Notifications/Resources/Localizable.xcstrings` | Notification texts with plural rules. |
-
-#### `Pipeline`
-
-| # | File | What it is |
-| --- | --- | --- |
-| 65 | `Sources/Pipeline/PipelineRunner.swift` | An actor implementing `PipelineTriggering`. One pass at a time; a trigger during a pass causes one follow-up pass. Wake passes have a 10-second wall-clock budget. Processing passes add rebuild and retention, and run until cancelled. Stages run in the order in the diagram. Each pass is logged to `WakeLog`. |
-| 66 | `Sources/Pipeline/TimelineStage.swift` | Loads the live window or a rebuild day from `Store` with pinned state, calls `TimelineBuilder`, writes through `StoreWriter`, creates `DistanceJob`s for new or changed legs, advances the rebuild watermark. |
-| 67 | `Sources/Pipeline/BackgroundTasks.swift` | iOS only. `BGAppRefreshTaskRequest` (earliest begin in 1 hour) runs a wake pass. `BGProcessingTaskRequest` (`requiresExternalPower = true`, `requiresNetworkConnectivity = false`, earliest begin in 15 minutes) runs a processing pass. The expiration handler cancels the pass, and `setTaskCompleted(success:)` reports whether it finished. Both are rescheduled at the end of each pass. |
-| 68 | `Sources/Pipeline/Diagnostics.swift` | MetricKit subscriber (stores `MetricDay`). Implements `StatusProviding` and `DiagnosticsProviding`, including the raw-trace export (Debug and TestFlight only) and the geocoder probe. |
-
-#### `SolaKit`
-
-| # | File | What it is |
-| --- | --- | --- |
-| 69 | `Sources/SolaKit/DesignTokens.swift` | Colours, type styles and spacing. Placeholders until the Sola Design Guidelines exist. |
-| 70 | `Sources/SolaKit/PermissionExplainerView.swift` | One screen per permission: why it's needed, what doesn't work without it. |
-| 71 | `Sources/SolaKit/ICloudOptInView.swift` | Explains what the backup stores, that raw data isn't backed up, and what turning it off does. |
-| 72 | `Sources/SolaKit/Log.swift` | `os.Logger` categories per module. |
-
-#### `SolaPathUI`
-
-| # | File | What it is |
-| --- | --- | --- |
-| 73 | `Sources/SolaPathUI/Onboarding/OnboardingFlow.swift` | CUJ 1 through `PermissionRequesting`, then setting Home, then an optional Google import. The phase 0 version has the permission steps only. |
-| 74 | `Sources/SolaPathUI/Timeline/DayTimelineView.swift` | Day list of `TimelineItem`s. Pulling down calls `requestRun(reason: .userRefresh)`. Re-queries on `StoreChange`. |
-| 75 | `Sources/SolaPathUI/Timeline/DayMapView.swift` | Map with visit markers and leg lines ("Screens"). |
-| 76 | `Sources/SolaPathUI/Detail/VisitDetailView.swift` | Visit actions from "Screens", through `StoreWriter`. |
-| 77 | `Sources/SolaPathUI/Detail/LegDetailView.swift` | Mode picker and remove. |
-| 78 | `Sources/SolaPathUI/People/ContactPicker.swift` | iOS only. Presents `CNContactPickerViewController` from a host view controller. Creates or reuses a `Person` with the name formatted by `CNContactFormatter`, and stores the `PersonContactLink`. If a person with the same name exists but has no link on this phone (after a restore), it offers to reuse them. |
-| 79 | `Sources/SolaPathUI/Places/PlacesView.swift` | Places, cities, countries and people segments, with their actions. |
-| 80 | `Sources/SolaPathUI/Stats/StatsView.swift` | Range picker, totals, distance-by-mode chart (Swift Charts), most visited. |
-| 81 | `Sources/SolaPathUI/Stats/WeeklyRecapView.swift` | The recap for a given week. |
-| 82 | `Sources/SolaPathUI/Import/ImportView.swift` | Instructions, file importer (`.json`), progress and report through `ImportControlling`. |
-| 83 | `Sources/SolaPathUI/Settings/SettingsView.swift` | The Settings items in "Screens", with backup through `BackupControlling` and `ICloudOptInView`. |
-| 84 | `Sources/SolaPathUI/Status/StatusView.swift` | Reads `StatusProviding`. |
-| 85 | `Sources/SolaPathUI/Status/DiagnosticsView.swift` | Reads `DiagnosticsProviding`; Debug and TestFlight builds only. |
-| 86 | `Sources/SolaPathUI/Resources/Localizable.xcstrings` | All UI text, including the import instructions. |
-
-#### `TestSupport` and `PathReplay`
-
-| # | File | What it is |
-| --- | --- | --- |
-| 87 | `Sources/TestSupport/Fakes.swift` | Fakes for every provider and service protocol, a fake `SyncEngineProtocol`, and a controllable `Clock`. |
-| 88 | `Sources/PathReplay/main.swift` | `path-replay <trace.json> --expected <expected.json>` or `path-replay --all Fixtures/Replay`. Runs `TimelineBuilder` and `DistanceCalculator` with fakes, prints the measures, and exits non-zero when any measure is worse than the stored baseline. |
-
-#### Tests
-
-| # | File | What it covers |
-| --- | --- | --- |
-| 89 | `Tests/DomainTests/DomainTests.swift` | Overlap ratio; UUIDv5 is stable; pinning; effective values; unknown enum values; polyline round-trip. |
-| 90 | `Tests/StoreTests/StoreWriterTests.swift` | Every action in the removal and merge table; `syncHash` skips unchanged writes; pending rows are written only when backup is on; remote writes add no pending rows; `relabelLeg` creates a `DistanceJob`. |
-| 91 | `Tests/StoreTests/EffectiveTimelineTests.swift` | Removed and merged rows are hidden; place merges resolve; edited modes show; gaps are included. |
-| 92 | `Tests/StoreTests/ExportRetentionTests.swift` | JSON contains every record kind; GPX validates as GPX 1.1; retention deletes only old rows; delete everything clears all listed items. |
-| 93 | `Tests/SyncTests/SyncControllerTests.swift` | The three enable cases; disable keeps or deletes the zone; every row of the events-and-errors table; role loss. |
-| 94 | `Tests/SyncTests/RecordMappingTests.swift` | Round-trip of every synced model; system fields are kept; unknown fields and types are ignored. |
-| 95 | `Tests/CaptureTests/CaptureTests.swift` | Buffer drain is idempotent after a crash at each step; motion copier watermark and 7-day cap; per-interval pedometer queries; monitoring stops on role loss (with fakes). |
-| 96 | `Tests/TimelineTests/TimelineBuilderTests.swift` | The CUJ 2 day gives 4 visits and 3 legs; cluster visit; open visit-event ends; flight at 251 km/h over 100 km, but not at exactly 250 km/h; gaps at 3 h 1 min but not at exactly 3 h; `locationMissing` and status-event gaps. |
-| 97 | `Tests/TimelineTests/IdentityTests.swift` | Unpinned IDs are stable; a pinned leg and a tagged visit keep their ID and times when raw data changes; a removed visit isn't recreated; an ongoing pinned visit gets its end; the window doesn't cut a long visit; leg and gap identity; rebuild mode skips the right days and resumes. |
-| 98 | `Tests/EnrichmentTests/EnrichmentTests.swift` | Distance per mode and fallbacks; pedometer overlap proportion; rate limiter backoff and reset; job retries and terminal states; HealthKit wait; city keys with the region fallback; place matching (nearest, radius, removed and merged places, Google place ID). |
-| 99 | `Tests/ImportTests/ImportTests.swift` | Scanner: nested values, escapes, skipped keys. Adapter: maps fixture elements. Mode mapping for every listed type. Overlap rule (re-import adds nothing). Unsupported files rejected with the right message. |
-| 100 | `Tests/ImportTests/Fixtures/` | `segments_small.json` (hand-written, invented coordinates) and `records_unsupported.json`. |
-| 101 | `Tests/NotificationsTests/NotificationTests.swift` | City stays with the 12-hour rule; earlier-stay count including imports; one notification per city stay; skipped while Home is unset or import naming is pending; home city skipped; 6-hour retry then drop; friend count includes the current visit; recap request replaced or removed; no notifications for imported visits. |
-| 102 | `Tests/StatsTests/StatsTests.swift` | Day assignment by start time and time zone; range totals; distinct counts; recap numbers. |
-| 103 | `Tests/PipelineTests/PipelineTests.swift` | Stage order; a trigger during a pass causes exactly one follow-up pass; wake budget; processing pass adds rebuild and retention; cancellation. |
+| 50 | `sola-path/index.md`, `sola-path/support.md`, `sola-path/privacy.md` | Product, support and privacy pages, following the Sola Tracker pages. |
 
 ### Verification Plan
 
 *   **Compilation/Build**:
-    *   `xcodebuild -project SolaPath.xcodeproj -scheme SolaPath -destination 'generic/platform=iOS' build`
+    *   `./build.sh --sim` (generic iOS Simulator, no signing)
     *   `swift build --package-path SolaPathKit` (shared modules and `PathReplay` on macOS)
 *   **Dependency boundaries**: `swift build --package-path SolaPathKit --explicit-target-dependency-import-check error` must pass. It fails when a target imports a module it doesn't declare. Xcode may compile such an import silently, so this command is the authoritative check. It runs before every TestFlight build.
 *   **Unit Tests**:
     *   `swift test --package-path SolaPathKit --enable-code-coverage` for the shared modules on macOS.
-    *   `xcodebuild test -project SolaPath.xcodeproj -scheme SolaPath -testPlan SolaPath -destination 'platform=iOS Simulator,OS=27.0,name=<an installed iPhone simulator>'` for everything, including iOS-only code.
+    *   iOS-only code (`Capture` adapters, `BackgroundTasks`, UIKit bridges) has no unit tests; it is covered by `docs/DeviceTests.md`.
 *   **Static Analysis & Linting**:
     *   `xcodebuild analyze -project SolaPath.xcodeproj -scheme SolaPath -destination 'generic/platform=iOS'`
-    *   `swift format lint --recursive --configuration .swift-format SolaPathKit SolaPath`
 *   **Test Coverage Requirement**:
-    *   At least 85% line coverage for `Domain`, `Timeline`, `Import`, `Stats`, `Notifications` (`NotificationPlanner`, `CityStayCounter`), `Enrichment` (`DistanceCalculator`, `RateLimiter`, `CityKey`, `PlaceMatcher`, `JobQueue`), `Sync` (`RecordMapping`, `SyncController`) and `StoreWriter`.
+    *   At least 85% line coverage for `Domain`, `Timeline`, `Import`, `Stats`, `Notifications` (`NotificationPlanner`, `CityStayCounter`), `Enrichment` (`DistanceCalculator`, `RateLimiter`, `CityKey`, `PlaceMatcher`, `JobQueue`), and `StoreWriter`.
     *   Measured with `xcrun llvm-cov report` on the coverage data from `swift test`, filtered to those files.
 *   **E2E/Integration**:
     *   `swift run --package-path SolaPathKit path-replay --all Fixtures/Replay` with no regressions.
     *   The `docs/DeviceTests.md` checklist passes on the author's iPhone before each TestFlight build.
     *   The CUJs pass on the device at the phase gates listed above.
 *   **Success metrics** (as stated in Goals):
-    *   **Battery:** ≤ 3% average over any 7 days and no day above 5%, from Settings → Battery logged daily. MetricKit location and CPU figures serve as supporting data.
+    *   **Battery:** ≤ 3% of a full charge per day on average over any 7 days and no day above 5%, computed as share × total drain from Settings → Battery and logged daily. MetricKit location and CPU figures serve as supporting data.
     *   **Visits:** ≥ 90% of stays of 10 minutes or more detected, and ≥ 80% of detected visits within 10 minutes at both ends, against the diary.
     *   **Distance:** walking legs and vehicle legs over 2 km each within 10% of map-measured distance, on the ground-truth trips. The pedometer fallback is checked once with Health access turned off.
-    *   **Privacy:** during one recorded day that includes one import and one export, a proxy on the Mac shows no connection from the app to hosts outside Apple Maps (and CloudKit and Apple push when backup is on). System daemon traffic can't be attributed to the app, so the check covers the app process only.
+    *   **Privacy:** during one recorded day that includes one import and one export, a proxy on the Mac shows no connection from the app to hosts outside Apple Maps. System daemon traffic can't be attributed to the app, so the check covers the app process only.
 
 --------------------------------------------------------------------------------
 

@@ -4,3 +4,8 @@
 DerivedData/
 xcuserdata/
 *.xcuserstate
+Fixtures/Private/
+fastlane/report.xml
+fastlane/README.md
+*.ipa
+*.dSYM.zip
