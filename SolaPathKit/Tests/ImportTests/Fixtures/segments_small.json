@@ -1,0 +1,62 @@
+{
+  "semanticSegments": [
+    {
+      "startTime": "2024-05-01T08:00:00.000+02:00",
+      "endTime": "2024-05-01T09:30:00.000+02:00",
+      "startTimeTimezoneUtcOffsetMinutes": 120,
+      "endTimeTimezoneUtcOffsetMinutes": 120,
+      "visit": {
+        "hierarchyLevel": 0,
+        "probability": 0.91,
+        "topCandidate": {
+          "placeId": "ChIJinvented-home",
+          "semanticType": "HOME",
+          "probability": 0.88,
+          "placeLocation": { "latLng": "48.1371°, 11.5754°" }
+        }
+      }
+    },
+    {
+      "startTime": "2024-05-01T09:30:00.000+02:00",
+      "endTime": "2024-05-01T09:55:00.000+02:00",
+      "activity": {
+        "start": { "latLng": "48.1371°, 11.5754°" },
+        "end": { "latLng": "48.1500°, 11.5800°" },
+        "distanceMeters": 1530.5,
+        "topCandidate": { "type": "IN_SUBWAY", "probability": 0.7 }
+      }
+    },
+    {
+      "startTime": "2024-05-01T09:30:00.000+02:00",
+      "endTime": "2024-05-01T10:00:00.000+02:00",
+      "timelinePath": [ { "point": "48.14°, 11.57°", "time": "2024-05-01T09:40:00.000+02:00" } ]
+    },
+    {
+      "startTime": "2024-05-01T09:55:00.000+02:00",
+      "endTime": "2024-05-01T17:00:00.000+02:00",
+      "visit": {
+        "topCandidate": {
+          "placeId": "ChIJinvented-office",
+          "semanticType": "WORK",
+          "placeLocation": { "latLng": "48.1500°, 11.5800°" }
+        }
+      }
+    },
+    {
+      "startTime": "2024-05-01T17:00:00.000+02:00",
+      "endTime": "2024-05-01T17:20:00.000+02:00",
+      "activity": {
+        "start": { "latLng": "48.1500°, 11.5800°" },
+        "end": { "latLng": "48.1371°, 11.5754°" },
+        "topCandidate": { "type": "SOMETHING_NEW" }
+      }
+    },
+    { "startTime": "broken", "endTime": "2024-05-01T18:00:00.000+02:00", "visit": { "topCandidate": { "placeLocation": { "latLng": "1°, 2°" } } } }
+  ],
+  "rawSignals": [ { "position": { "LatLng": "48.1°, 11.5°", "note": "a \"quoted\" ] bracket } inside" } } ],
+  "userLocationProfile": {
+    "frequentPlaces": [
+      { "placeId": "ChIJinvented-home", "placeLocation": "48.1371°, 11.5754°", "label": "HOME" }
+    ]
+  }
+}

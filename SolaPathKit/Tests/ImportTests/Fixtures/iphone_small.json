@@ -1,0 +1,17 @@
+[
+  {
+    "endTime": "2024-06-02T11:00:00.000+01:00",
+    "startTime": "2024-06-02T09:00:00.000+01:00",
+    "visit": {
+      "hierarchyLevel": "0",
+      "topCandidate": { "probability": "0.9", "semanticType": "Unknown", "placeID": "ChIJinvented-cafe", "placeLocation": "geo:51.507400,-0.127800" },
+      "probability": "0.95"
+    }
+  },
+  {
+    "endTime": "2024-06-02T11:40:00.000+01:00",
+    "startTime": "2024-06-02T11:00:00.000+01:00",
+    "activity": { "probability": "0.99", "end": "geo:51.520000,-0.100000", "topCandidate": { "type": "walking", "probability": "0.8" }, "distanceMeters": "2400.0", "start": "geo:51.507400,-0.127800" }
+  },
+  { "endTime": "2024-06-02T11:40:00.000+01:00", "startTime": "2024-06-02T11:00:00.000+01:00", "timelinePath": [ { "point": "geo:51.51,-0.12", "durationMinutesOffsetFromStartTime": "10" } ] }
+]
